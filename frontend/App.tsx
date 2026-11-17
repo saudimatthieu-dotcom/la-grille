@@ -14,7 +14,7 @@ import SignUpScreen from "./pages/SignUpScreen";
 import SignInScreen from "./pages/SignInScreen";
 import ForgotPasswordScreen from "./pages/ForgotPasswordScreen";
 import HomeScreen from "./pages/HomeScreen";
-import LeaguesListScreen from "./pages/LeaguesListScreen";
+import ResultsScreen from "./pages/ResultsScreen";
 import CreateLeagueScreen from "./pages/CreateLeagueScreen";
 import LeagueScreen from "./pages/LeagueScreen";
 import FootballPredictionScreen from "./pages/FootballPredictionScreen";
@@ -85,7 +85,7 @@ export type RootStackParamList = {
 
 export type TabParamList = {
   Accueil: undefined;
-  Ligues: undefined;
+  Resultats: undefined;
   Grille: undefined;
   Profil: undefined;
 };
@@ -100,7 +100,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 
 const TAB_ICONS = {
   Accueil: "home-outline",
-  Ligues: "trophy-outline",
+  Resultats: "stats-chart-outline",
   Grille: "grid-outline",
   Profil: "person-outline",
 } as const;
@@ -120,9 +120,9 @@ function MainTabs() {
     >
       <Tab.Screen name="Accueil" component={HomeScreen} />
       <Tab.Screen
-        name="Ligues"
-        component={LeaguesListScreen}
-        options={{ tabBarLabel: "Mes Ligues" }}
+        name="Resultats"
+        component={ResultsScreen}
+        options={{ tabBarLabel: "Résultats" }}
       />
       <Tab.Screen name="Grille" component={GridsScreen} />
       <Tab.Screen name="Profil" component={ProfileScreen} />

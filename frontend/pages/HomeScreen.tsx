@@ -101,9 +101,15 @@ export default function HomeScreen({ navigation }: Props) {
 
       <View style={styles.sectionRow}>
         <Text style={styles.section}>Mes ligues</Text>
-        <TouchableOpacity onPress={() => navigation.navigate("Ligues")}>
-          <Text style={styles.seeAll}>Voir tout →</Text>
-        </TouchableOpacity>
+        <View style={styles.sectionActions}>
+          <TouchableOpacity onPress={() => navigation.navigate("Resultats")}>
+            <Text style={styles.seeAll}>Voir tout →</Text>
+          </TouchableOpacity>
+          {/* The "+" creates a league straight from the home screen */}
+          <TouchableOpacity style={styles.addButton} onPress={() => navigation.navigate("CreateLeague")}>
+            <Ionicons name="add" size={22} color={colors.bg} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {leagues.length === 0 ? (
@@ -192,9 +198,22 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     textTransform: "uppercase",
   },
+  sectionActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
   seeAll: {
     color: colors.muted,
     fontSize: 13,
+  },
+  addButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
   },
   card: {
     flexDirection: "row",

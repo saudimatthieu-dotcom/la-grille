@@ -5,6 +5,26 @@ export type RankedMember = {
   avatar?: string | null;
 };
 
+// How many places I climbed (+) or lost (-) since last week: my rank before this week's points, minus my rank now.
+// pointsByUser = the season totals, weekPoints = what each member scored this week
+export function rankChange(
+  userId: string,
+  pointsByUser: Record<string, number>,
+  weekPoints: Record<string, number>
+) {
+  const rankOf = (points: Record<string, number>) => {
+    const mine = points[userId] ?? 0;
+    return Object.values(points).filter((other) => other > mine).length + 1;
+  };
+
+  const before: Record<string, number> = {};
+  Object.keys(pointsByUser).forEach((id) => {
+    before[id] = (pointsByUser[id] ?? 0) - (weekPoints[id] ?? 0);
+  });
+
+  return rankOf(before) - rankOf(pointsByUser);
+}
+
 // Sorts the members by points and marks the leader and the last place (lanterne rouge)
 export function buildRanking(members: RankedMember[], pointsByUser: Record<string, number>) {
   const rows = members

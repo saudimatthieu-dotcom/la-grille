@@ -1,4 +1,20 @@
-import { buildRanking } from "./ranking";
+import { buildRanking, rankChange } from "./ranking";
+
+describe("rankChange", () => {
+  it("is positive when I climbed thanks to this week's points", () => {
+    // Before this week: a 5, b 8 (I was 2nd). Now: a 11, b 9 (1st)
+    expect(rankChange("a", { a: 11, b: 9 }, { a: 6, b: 1 })).toBe(1);
+  });
+
+  it("is negative when I lost a place", () => {
+    expect(rankChange("b", { a: 11, b: 9 }, { a: 6, b: 1 })).toBe(-1);
+  });
+
+  it("is 0 when nothing moved, or when nobody has played yet", () => {
+    expect(rankChange("a", { a: 12, b: 4 }, { a: 2, b: 1 })).toBe(0);
+    expect(rankChange("a", { a: 0, b: 0 }, {})).toBe(0);
+  });
+});
 
 const members = [
   { userId: "a", username: "Alice" },

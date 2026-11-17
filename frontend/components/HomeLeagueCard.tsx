@@ -14,6 +14,9 @@ export type MyLeague = {
   members: { user: string }[];
   myPoints: number;
   myRank: number;
+  // Places gained (+) or lost (-) since last week
+  myRankChange?: number;
+  isPublic?: boolean;
   filled: number;
   total: number | null;
 };

@@ -14,6 +14,7 @@ import { leagueEvents } from "../modules/selections";
 import { FREE_LEAGUE_MAX_MEMBERS, isVip } from "../modules/vip";
 import { MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength } from "../modules/seasons";
 import { getWeekPoints } from "../modules/leaguePoints";
+import { rankChange } from "../modules/ranking";
 
 const router = express.Router();
 
@@ -152,11 +153,18 @@ router.get("/user/:token", (req, res) => {
             const me = league.members.find((member) => member.user?.equals(user._id));
             const myPoints = me?.points ?? 0;
             const myRank = league.members.filter((member) => member.points > myPoints).length + 1;
+            // +1 = one place gained since last week (the Résultats tab's green / red arrow)
+            const pointsByUser: Record<string, number> = {};
+            league.members.forEach((member) => {
+              pointsByUser[String(member.user)] = member.points;
+            });
+            const myRankChange = rankChange(String(user._id), pointsByUser, weekPointsByLeague[index]);
 
             return {
               ...league.toObject(),
               myPoints,
               myRank,
+              myRankChange,
               myWeekPoints: weekPointsByLeague[index][String(user._id)] ?? 0,
               filled: filledByLeague[index],
               total: eventsByLeague[index]?.length ?? null,
