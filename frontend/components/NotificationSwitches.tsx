@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 
@@ -20,13 +20,17 @@ export default function NotificationSwitches({ settings, onError }: Props) {
   const token = useSelector((state: RootState) => state.user.value.token);
 
   // The switches: null until the server has answered
-  const [notifications, setNotifications] = useState<NotificationSettings | null>(null);
+  const [notifications, setNotifications] = useState<NotificationSettings | null>(settings);
+  // The last "settings" we copied: when the server sends new ones, the switches follow
+  const [lastSettings, setLastSettings] = useState(settings);
 
-  useEffect(() => {
+  if (settings !== lastSettings) {
+    setLastSettings(settings);
+
     if (settings) {
       setNotifications(settings);
     }
-  }, [settings]);
+  }
 
   // Flips one switch straight away, then saves it — the server's answer wins (back to the old value if it failed)
   const toggleNotification = (kind: NotificationKind, value: boolean) => {
