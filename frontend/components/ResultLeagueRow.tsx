@@ -19,7 +19,12 @@ export default function ResultLeagueRow({ league, onPress }: Props) {
   return (
     <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.8}>
       <View style={styles.icon}>
-        <Ionicons name={gridType?.icon ?? "trophy-outline"} size={22} color={colors.accent} />
+        {/* The public league: everyone plays it, hence the group icon */}
+        <Ionicons
+          name={league.isPublic ? "people-outline" : (gridType?.icon ?? "trophy-outline")}
+          size={22}
+          color={colors.accent}
+        />
       </View>
 
       <View style={styles.body}>
@@ -28,6 +33,8 @@ export default function ResultLeagueRow({ league, onPress }: Props) {
         </Text>
         <Text style={styles.type}>Grille {gridType?.label.toLowerCase()}</Text>
       </View>
+
+      <View style={styles.divider} />
 
       <Text style={styles.rank}>
         {ordinal(league.myRank)} / {league.members.length}
@@ -81,10 +88,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 2,
   },
+  divider: {
+    width: 1,
+    alignSelf: "stretch",
+    backgroundColor: colors.border,
+  },
   rank: {
+    minWidth: 58,
+    textAlign: "center",
     color: colors.text,
-    fontSize: 16,
-    fontWeight: "800",
+    fontSize: 18,
+    fontWeight: "900",
   },
   change: {
     width: 40,

@@ -9,8 +9,9 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList, TabParamList } from "../App";
 import { colors } from "../config/theme";
-import LastGridButton from "../components/LastGridButton";
 import ResultLeagueRow from "../components/ResultLeagueRow";
+import LastGridCarousel from "../components/LastGridCarousel";
+import StatsPreview from "../components/StatsPreview";
 import type { MyLeague } from "../components/HomeLeagueCard";
 import AdBanner from "../components/AdBanner";
 import { loadMyLeagues } from "../data/leagues";
@@ -35,11 +36,17 @@ export default function ResultsScreen({ navigation }: Props) {
     loadMyLeagues(token)
       .then((data) => {
         if (data.result) {
-          setLeagues(data.leagues);
+          // The public league first, as on the Grille tab
+          const sorted = [...(data.leagues as MyLeague[])].sort((a, b) => Number(Boolean(b.isPublic)) - Number(Boolean(a.isPublic)));
+          setLeagues(sorted);
         }
       })
       .catch(() => {});
   }, [isFocused, token]);
+
+  // The league "Historique" opens: the public one, everybody plays it
+  const publicLeague = leagues.find((league) => league.isPublic) ?? leagues[0];
+  const totalPoints = leagues.reduce((sum, league) => sum + league.myPoints, 0);
 
   const rows = leagues.map((league) => (
     <ResultLeagueRow
@@ -49,16 +56,36 @@ export default function ResultsScreen({ navigation }: Props) {
     />
   ));
 
-  // The last corrected grid shown here is the one of the first league (the public one, which everybody plays)
-  const lastGridLeague = leagues.find((league) => league.isPublic) ?? leagues[0];
+  // Mon bilan is this page; the two other buttons open the full stats and the public league's weeks
+  const openHistory = () => {
+    if (publicLeague) {
+      navigation.navigate("League", { leagueId: publicLeague._id, leagueName: publicLeague.name, tab: "ranking" });
+    }
+  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>RÉSULTATS</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>RÉSULTATS</Text>
+        <Ionicons name="stats-chart" size={30} color={colors.accent} />
+      </View>
+
+      <View style={styles.tabs}>
+        <View style={[styles.tab, styles.tabSelected]}>
+          <Text style={styles.tabTextSelected}>Mon bilan</Text>
+        </View>
+        <TouchableOpacity style={styles.tab} onPress={() => navigation.navigate("Stats")}>
+          <Text style={styles.tabText}>Mes stats</Text>
+          <Text style={styles.tabBadge}>VIP</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.tab} onPress={openHistory}>
+          <Text style={styles.tabText}>Historique</Text>
+        </TouchableOpacity>
+      </View>
 
       <View style={styles.card}>
         <View style={styles.cardHeader}>
-          <MaterialCommunityIcons name="trophy-outline" size={28} color={colors.accent} />
+          <MaterialCommunityIcons name="trophy-outline" size={30} color={colors.accent} />
           <View>
             <Text style={styles.cardTitle}>Mes classements</Text>
             <Text style={styles.cardHint}>Évolution par rapport à la semaine précédente</Text>
@@ -66,36 +93,27 @@ export default function ResultsScreen({ navigation }: Props) {
         </View>
 
         {leagues.length === 0 ? <Text style={styles.empty}>Tu n&apos;as encore aucune ligue.</Text> : rows}
-
-        <TouchableOpacity style={styles.addLeague} onPress={() => navigation.navigate("CreateLeague")}>
-          <Ionicons name="add" size={18} color={colors.accent} />
-          <Text style={styles.addLeagueText}>CRÉER OU REJOINDRE UNE LIGUE</Text>
-        </TouchableOpacity>
       </View>
 
-      {lastGridLeague && (
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <MaterialCommunityIcons name="flag-checkered" size={28} color={colors.accent} />
-            <Text style={styles.cardTitle}>Ma dernière grille corrigée</Text>
-          </View>
-          <LastGridButton leagueId={lastGridLeague._id} leagueName={lastGridLeague.name} />
-        </View>
-      )}
+      <LastGridCarousel
+        token={token}
+        leagues={leagues}
+        onOpen={(league, gridId) =>
+          navigation.navigate("Result", {
+            gridId,
+            // Without a leagueId, the results are the public league's
+            leagueId: league.isPublic ? undefined : league._id,
+            leagueName: league.name,
+          })
+        }
+      />
 
-      <TouchableOpacity style={styles.card} onPress={() => navigation.navigate("Stats")} activeOpacity={0.8}>
-        <View style={styles.cardHeader}>
-          <MaterialCommunityIcons name="crown-outline" size={28} color={colors.accent} />
-          <View style={styles.statsTitle}>
-            <View style={styles.statsTitleRow}>
-              <Text style={styles.cardTitle}>Mes statistiques</Text>
-              <Text style={styles.vipBadge}>VIP</Text>
-            </View>
-            <Text style={styles.cardHint}>Vos performances en détail</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={22} color={colors.muted} />
-        </View>
-      </TouchableOpacity>
+      <StatsPreview
+        token={token}
+        totalPoints={totalPoints}
+        onOpenStats={() => navigation.navigate("Stats")}
+        onOpenVip={() => navigation.navigate("Vip")}
+      />
 
       <AdBanner />
     </ScrollView>
@@ -111,11 +129,56 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 64,
   },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
   title: {
     color: colors.text,
-    fontSize: 26,
+    fontSize: 30,
     fontWeight: "900",
+  },
+  tabs: {
+    flexDirection: "row",
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 24,
+    padding: 4,
     marginBottom: 16,
+  },
+  tab: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 20,
+    paddingVertical: 10,
+  },
+  tabSelected: {
+    backgroundColor: colors.accent,
+  },
+  tabText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  tabTextSelected: {
+    color: colors.bg,
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  tabBadge: {
+    color: colors.accent,
+    borderColor: colors.accent,
+    borderWidth: 1,
+    borderRadius: 8,
+    fontSize: 10,
+    fontWeight: "900",
+    paddingHorizontal: 5,
   },
   card: {
     backgroundColor: colors.card,
@@ -145,35 +208,5 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 14,
     marginBottom: 8,
-  },
-  addLeague: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 8,
-  },
-  addLeagueText: {
-    color: colors.accent,
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  statsTitle: {
-    flex: 1,
-  },
-  statsTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  vipBadge: {
-    color: colors.bg,
-    backgroundColor: colors.accent,
-    fontSize: 12,
-    fontWeight: "900",
-    borderRadius: 8,
-    overflow: "hidden",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
   },
 });

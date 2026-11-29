@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { useSelector } from "react-redux";
+import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState } from "../App";
 import { colors } from "../config/theme";
@@ -41,8 +42,19 @@ export default function GridsScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>LA GRILLE</Text>
-      <Text style={styles.subtitle}>Toutes les rencontres de la semaine</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>MES GRILLES</Text>
+        <TouchableOpacity
+          onPress={() =>
+            Alert.alert(
+              "Mes grilles",
+              "Chaque bouton en haut correspond à une de tes ligues : touche-le (ou les flèches) pour passer d'une grille à l'autre. Le compteur indique combien de matchs tu as pronostiqués."
+            )
+          }
+        >
+          <Ionicons name="information-circle-outline" size={32} color={colors.accent} />
+        </TouchableOpacity>
+      </View>
 
       {leagues.length > 1 && <GridSwitcher leagues={leagues} selectedId={selected?._id ?? ""} onSelect={(league) => setSelectedId(league._id)} />}
 
@@ -67,15 +79,15 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 64,
   },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
   title: {
     color: colors.text,
-    fontSize: 26,
+    fontSize: 30,
     fontWeight: "900",
-  },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 14,
-    marginTop: 4,
-    marginBottom: 20,
   },
 });

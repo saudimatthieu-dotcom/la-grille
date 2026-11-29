@@ -124,7 +124,7 @@ function MainTabs() {
         component={ResultsScreen}
         options={{ tabBarLabel: "Résultats" }}
       />
-      <Tab.Screen name="Grille" component={GridsScreen} />
+      <Tab.Screen name="Grille" component={GridsScreen} options={{ tabBarLabel: "Mes grilles" }} />
       <Tab.Screen name="Profil" component={ProfileScreen} />
     </Tab.Navigator>
   );

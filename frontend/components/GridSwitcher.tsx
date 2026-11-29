@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, type ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { GRID_TYPES } from "../config/gridTypes";
@@ -11,9 +12,21 @@ type Props = {
   onSelect: (league: MyLeague) => void;
 };
 
-// The row of buttons at the top of the Grille tab: one per league, to move from one grid to the next.
+// Width of one button + the gap: the arrows scroll by this much
+const CHIP_WIDTH = 150;
+const GAP = 6;
+
+// The bar at the top of the Grille tab: one button per league (‹ › go to the previous / next one).
 // Each shows how many matches I predicted; a ticked one is finished
 export default function GridSwitcher({ leagues, selectedId, onSelect }: Props) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const index = Math.max(0, leagues.findIndex((league) => league._id === selectedId));
+
+  // Keeps the chosen button in view (also when it was chosen with an arrow)
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ x: Math.max(0, (index - 0.5) * (CHIP_WIDTH + GAP)), animated: true });
+  }, [index]);
+
   const chips = leagues.map((league) => {
     const gridType = GRID_TYPES.find((type) => type.value === league.gridType);
     const total = league.total ?? 0;
@@ -30,49 +43,74 @@ export default function GridSwitcher({ leagues, selectedId, onSelect }: Props) {
         <View style={styles.chipTitleRow}>
           <Ionicons
             name={isDone ? "checkmark-circle" : (gridType?.icon ?? "trophy-outline")}
-            size={16}
+            size={18}
             color={isSelected ? colors.bg : colors.accent}
           />
           <Text style={[styles.chipName, isSelected && styles.chipTextSelected]} numberOfLines={1}>
             {league.name}
           </Text>
         </View>
-        <Text style={[styles.chipCount, isSelected && styles.chipTextSelected]}>
+        <Text style={[styles.chipCount, isSelected && styles.chipCountSelected]}>
           {league.filled} / {league.total ?? "–"}
         </Text>
       </TouchableOpacity>
     );
   });
 
+  const goTo = (step: number) => {
+    const next = leagues[index + step];
+    if (next) {
+      onSelect(next);
+    }
+  };
+
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.scroll}>
-      {chips}
-    </ScrollView>
+    <View style={styles.bar}>
+      <TouchableOpacity onPress={() => goTo(-1)} disabled={index === 0} style={styles.arrow}>
+        <Ionicons name="chevron-back" size={22} color={index === 0 ? colors.border : colors.muted} />
+      </TouchableOpacity>
+
+      <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {chips}
+      </ScrollView>
+
+      <TouchableOpacity onPress={() => goTo(1)} disabled={index === leagues.length - 1} style={styles.arrow}>
+        <Ionicons
+          name="chevron-forward"
+          size={22}
+          color={index === leagues.length - 1 ? colors.border : colors.muted}
+        />
+      </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    marginBottom: 16,
-    flexGrow: 0,
-  },
-  row: {
-    gap: 8,
-  },
-  chip: {
-    minWidth: 110,
-    maxWidth: 170,
+  bar: {
+    flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.card,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: 26,
+    padding: 5,
+    marginBottom: 16,
+  },
+  arrow: {
+    paddingHorizontal: 4,
+  },
+  row: {
+    gap: GAP,
+  },
+  chip: {
+    width: CHIP_WIDTH,
+    alignItems: "center",
+    borderRadius: 22,
     paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
   },
   chipSelected: {
     backgroundColor: colors.accent,
-    borderColor: colors.accent,
   },
   chipTitleRow: {
     flexDirection: "row",
@@ -87,10 +125,14 @@ const styles = StyleSheet.create({
   },
   chipCount: {
     color: colors.muted,
-    fontSize: 13,
+    fontSize: 15,
+    fontWeight: "700",
     marginTop: 2,
   },
   chipTextSelected: {
+    color: colors.bg,
+  },
+  chipCountSelected: {
     color: colors.bg,
   },
 });
