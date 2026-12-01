@@ -23,6 +23,11 @@ export function findPicked(league: LeagueDoc, season?: number | null, week?: num
   );
 }
 
+// The ids of every match picked that week, in any grid type or sur-mesure league
+export function findWeekPicks(season?: number | null, week?: number | null) {
+  return Selection.distinct("events", { season: season ?? 0, week: week ?? 0 }).then((ids) => ids.map(String));
+}
+
 // The matches of a grid that this league plays: the ones picked by hand
 export function leagueEvents<T extends GridEvent>(league: LeagueDoc, grid: { season?: number | null; week?: number | null; events: T[] }) {
   return findPicked(league, grid.season, grid.week).then((picked) =>
