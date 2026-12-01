@@ -7,10 +7,12 @@ import { Ionicons } from "@expo/vector-icons";
 import type { RootState, RootStackParamList } from "../App";
 import { colors } from "../config/theme";
 import ReportRow from "../components/ReportRow";
+import ResultEntry from "../components/ResultEntry";
 import VipPlayerRow, { type Player } from "../components/VipPlayerRow";
 import { findPlayers, saveVip } from "../data/admin";
 import { useImport } from "../data/useImport";
 import { useReports } from "../data/useReports";
+import { useResults } from "../data/useResults";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Admin">;
 
@@ -26,6 +28,8 @@ export default function AdminScreen({ navigation }: Props) {
   const { status: importStatus, error: importError, start: startImport } = useImport(token);
   // The chat messages reported by the players
   const { reports, error: reportsError, handle: handleReport } = useReports(token);
+  // The races waiting for a podium
+  const { races, error: resultsError, save: saveResult } = useResults(token);
 
   // What the import says: how far it is, or how it ended — and which competitions failed
   let importMessage = importError;
@@ -83,6 +87,10 @@ export default function AdminScreen({ navigation }: Props) {
     />
   ));
 
+  const raceRows = races.map((race) => (
+    <ResultEntry key={race._id} race={race} onSave={(podium) => saveResult(race._id, podium)} />
+  ));
+
   const playerRows = players.map((player) => (
     <VipPlayerRow key={player._id} player={player} onGive={(months) => giveVip(player._id, months)} />
   ));
@@ -122,6 +130,11 @@ export default function AdminScreen({ navigation }: Props) {
         la grille de la semaine reste vide.
       </Text>
 
+      <Text style={styles.section}>Résultats à saisir</Text>
+      {races.length === 0 && <Text style={styles.muted}>Aucune course en attente.</Text>}
+      {resultsError !== "" && <Text style={styles.error}>{resultsError}</Text>}
+      {raceRows}
+
       <Text style={styles.section}>Signalements</Text>
       {reports.length === 0 && <Text style={styles.muted}>Aucun message signalé.</Text>}
       {reportsError !== "" && <Text style={styles.error}>{reportsError}</Text>}
@@ -150,7 +163,6 @@ export default function AdminScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
   content: {
     padding: 20,

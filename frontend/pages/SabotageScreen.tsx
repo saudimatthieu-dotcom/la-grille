@@ -10,6 +10,7 @@ import TacticIcon from "../components/TacticIcon";
 import { SPORT_ICONS } from "../config/sports";
 import type { SportEvent } from "../types";
 import { loadSabotageTargets, sendSabotage } from "../data/tactics";
+import { formatDate, formatDay, isTimeUnknown } from "../utils/format";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Sabotage">;
 
@@ -59,12 +60,7 @@ export default function SabotageScreen({ navigation, route }: Props) {
     const title =
       event.homeTeam && event.awayTeam ? `${event.homeTeam.name} – ${event.awayTeam.name}` : event.competition;
 
-    const date = new Date(event.startsAt).toLocaleString("fr-FR", {
-      weekday: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const date = isTimeUnknown(event.sport, event.startsAt) ? formatDay(event.startsAt) : formatDate(event.startsAt);
 
     return (
       <TouchableOpacity key={event._id} style={styles.row} onPress={() => confirm(event, title)}>
@@ -102,7 +98,6 @@ export default function SabotageScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
   content: {
     padding: 20,

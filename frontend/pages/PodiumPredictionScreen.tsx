@@ -8,37 +8,22 @@ import type { RootState, RootStackParamList } from "../App";
 import { colors } from "../config/theme";
 import Countdown from "../components/Countdown";
 import BonusBar from "../components/BonusBar";
-import type { BonusKind, PredictionPayload } from "../types";
+import type { BonusKind } from "../types";
 import { savePrediction } from "../data/predictions";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PodiumPrediction">;
 
-// F1: a podium of 3 — tennis: winner + finalist
-const SLOT_LABELS = {
-  f1: ["1er", "2e", "3e"],
-  tennis: ["Vainqueur", "Finaliste"],
-};
-
-// Rebuild the ordered list of names from a saved prediction
-function initialPicks(payload?: PredictionPayload) {
-  if (payload?.podium) {
-    return payload.podium;
-  }
-  if (payload?.winner && payload?.finalist) {
-    return [payload.winner, payload.finalist];
-  }
-  return [];
-}
+// F1 and cycling: a podium of 3
+const SLOT_LABELS = ["1er", "2e", "3e"];
 
 export default function PodiumPredictionScreen({ navigation, route }: Props) {
   const { gridId, event, prediction, leagueId } = route.params;
-  const payload = prediction?.payload;
   const token = useSelector((state: RootState) => state.user.value.token);
 
-  const slotLabels = event.sport === "tennis" ? SLOT_LABELS.tennis : SLOT_LABELS.f1;
   const participants = event.participants ?? [];
 
-  const [picks, setPicks] = useState<string[]>(initialPicks(payload));
+  // The ordered list of names from a saved prediction
+  const [picks, setPicks] = useState<string[]>(prediction?.payload.podium ?? []);
   // Chosen before validating: saved with the prediction
   const [bonus, setBonus] = useState<BonusKind | null>(prediction?.bonus ?? null);
   const [error, setError] = useState("");
@@ -47,7 +32,7 @@ export default function PodiumPredictionScreen({ navigation, route }: Props) {
   const togglePick = (name: string) => {
     if (picks.includes(name)) {
       setPicks(picks.filter((pick) => pick !== name));
-    } else if (picks.length < slotLabels.length) {
+    } else if (picks.length < SLOT_LABELS.length) {
       setPicks([...picks, name]);
     }
   };
@@ -55,15 +40,12 @@ export default function PodiumPredictionScreen({ navigation, route }: Props) {
   const handleSubmit = () => {
     setError("");
 
-    if (picks.length < slotLabels.length) {
+    if (picks.length < SLOT_LABELS.length) {
       setError("Remplis toutes les places");
       return;
     }
 
-    const payload =
-      event.sport === "tennis" ? { winner: picks[0], finalist: picks[1] } : { podium: picks };
-
-    savePrediction({ token, gridId, eventId: event._id, leagueId, payload, bonus })
+    savePrediction({ token, gridId, eventId: event._id, leagueId, payload: { podium: picks }, bonus })
       .then((data) => {
         if (data.result) {
           navigation.goBack();
@@ -74,7 +56,7 @@ export default function PodiumPredictionScreen({ navigation, route }: Props) {
       .catch(() => setError("Impossible de contacter le serveur"));
   };
 
-  const slots = slotLabels.map((label, index) => (
+  const slots = SLOT_LABELS.map((label, index) => (
     <View key={label} style={[styles.slot, picks[index] && styles.slotFilled]}>
       <Text style={styles.slotLabel}>{label}</Text>
       <Text style={styles.slotName}>{picks[index] ?? "—"}</Text>
@@ -94,7 +76,7 @@ export default function PodiumPredictionScreen({ navigation, route }: Props) {
         <Text style={[styles.participantName, isPicked && styles.participantNamePicked]}>
           {participant.name}
         </Text>
-        {isPicked && <Text style={styles.position}>{slotLabels[position]}</Text>}
+        {isPicked && <Text style={styles.position}>{SLOT_LABELS[position]}</Text>}
       </TouchableOpacity>
     );
   });
@@ -137,7 +119,6 @@ export default function PodiumPredictionScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
   content: {
     padding: 20,

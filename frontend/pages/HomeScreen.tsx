@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView,StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { CompositeScreenProps } from "@react-navigation/native";
 import { useIsFocused } from "@react-navigation/native";
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
@@ -15,6 +15,7 @@ import ActionRequired from "../components/ActionRequired";
 import HomeLeagueCard, { type MyLeague } from "../components/HomeLeagueCard";
 import TacticIcon from "../components/TacticIcon";
 import AdBanner from "../components/AdBanner";
+import Mascot from "../components/Mascot";
 import { registerPush } from "../utils/registerPush";
 import { loadMyLeagues } from "../data/leagues";
 import { loadLatestMessages } from "../data/messages";
@@ -93,8 +94,7 @@ export default function HomeScreen({ navigation }: Props) {
           </View>
           <Text style={styles.subtitle}>Prêt à faire chauffer la grille ?</Text>
         </View>
-        {/* The same mascot as the welcome screen */}
-        <Image source={require("../assets/logo.png")} style={styles.mascot} resizeMode="contain" />
+        <Mascot pose="cup" size={110} />
       </View>
 
       {toComplete > 0 && <ActionRequired count={toComplete} onPress={() => navigation.navigate("Grille")} />}
@@ -143,7 +143,6 @@ export default function HomeScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
   content: {
     padding: 20,
@@ -156,12 +155,6 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
-  },
-  // logo.png is 600 × 708: same proportions
-  mascot: {
-    width: 90,
-    height: 106,
-    marginLeft: 8,
   },
   logo: {
     color: colors.accent,

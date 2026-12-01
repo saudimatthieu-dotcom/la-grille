@@ -31,5 +31,5 @@ export const OVER_UNDER_SPORTS = ["basket", "rugby", "handball", "americanfootba
 // Among them, the ones where a match can end in a draw (basket, hockey and baseball always play on to a winner)
 export const DRAW_SPORTS = ["rugby", "handball", "americanfootball"];
 
-// The sports played on a podium or a winner picked among the participants
-export const PODIUM_SPORTS = ["f1", "cyclisme", "tennis"];
+// The sports played on a podium picked among the participants
+export const PODIUM_SPORTS = ["f1", "cyclisme"];

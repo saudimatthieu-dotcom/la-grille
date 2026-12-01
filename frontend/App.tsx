@@ -20,6 +20,7 @@ import LeagueScreen from "./pages/LeagueScreen";
 import FootballPredictionScreen from "./pages/FootballPredictionScreen";
 import OverUnderPredictionScreen from "./pages/OverUnderPredictionScreen";
 import PodiumPredictionScreen from "./pages/PodiumPredictionScreen";
+import TennisPredictionScreen from "./pages/TennisPredictionScreen";
 import SabotageScreen from "./pages/SabotageScreen";
 import ResultScreen from "./pages/ResultScreen";
 import GridsScreen from "./pages/GridsScreen";
@@ -38,6 +39,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import user from "./reducers/user";
 
 import { colors } from "./config/theme";
+import ScreenBackground from "./components/ScreenBackground";
 
 const reducers = combineReducers({ user });
 const persistConfig = { key: "la-grille", storage: AsyncStorage };
@@ -73,6 +75,7 @@ export type RootStackParamList = {
   FootballPrediction: { gridId: string; event: SportEvent; prediction?: Prediction; leagueId?: string };
   OverUnderPrediction: { gridId: string; event: SportEvent; prediction?: Prediction; leagueId?: string };
   PodiumPrediction: { gridId: string; event: SportEvent; prediction?: Prediction; leagueId?: string };
+  TennisPrediction: { gridId: string; event: SportEvent; prediction?: Prediction; leagueId?: string };
   Sabotage: { leagueId: string; targetUserId: string; targetUsername: string };
   // Without a league: the general grid's results (no league rank)
   Result: { gridId: string; leagueId?: string; leagueName?: string };
@@ -112,7 +115,10 @@ function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.card },
+        // See-through: the stadium's crowd shows under the icons (no border, no Android shadow)
+        tabBarStyle: { backgroundColor: "transparent", borderTopWidth: 0, elevation: 0 },
+        // See-through: the stadium of the MainTabs screen shows behind each tab
+        sceneStyle: { backgroundColor: "transparent" },
         tabBarIcon: ({ color, size }) => (
           <Ionicons name={TAB_ICONS[route.name]} color={color} size={size} />
         ),
@@ -139,6 +145,8 @@ function RootNavigator() {
     <Stack.Navigator
       initialRouteName={token ? "MainTabs" : "Welcome"}
       screenOptions={{ headerShown: false }}
+      // The stadium background behind every screen
+      screenLayout={({ children }) => <ScreenBackground>{children}</ScreenBackground>}
     >
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen name="SignUp" component={SignUpScreen} />
@@ -150,6 +158,7 @@ function RootNavigator() {
       <Stack.Screen name="FootballPrediction" component={FootballPredictionScreen} />
       <Stack.Screen name="OverUnderPrediction" component={OverUnderPredictionScreen} />
       <Stack.Screen name="PodiumPrediction" component={PodiumPredictionScreen} />
+      <Stack.Screen name="TennisPrediction" component={TennisPredictionScreen} />
       <Stack.Screen name="Sabotage" component={SabotageScreen} />
       <Stack.Screen name="Result" component={ResultScreen} />
       <Stack.Screen name="Stats" component={StatsScreen} />

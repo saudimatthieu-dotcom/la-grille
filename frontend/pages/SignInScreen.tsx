@@ -84,7 +84,6 @@ export default function SignInScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
     justifyContent: "center",
     padding: 24,
   },

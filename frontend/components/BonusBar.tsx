@@ -63,8 +63,8 @@ export default function BonusBar({ sport, gridId, leagueId, predictionId, value,
   const max = maxPoints(sport);
   const potential = value === "doubleur" ? max * 2 : max;
 
-  // No Assurance in F1 and cycling (same rule as the backend's isBonusAllowed)
-  const bonuses = BONUSES.filter((item) => !(item.kind === "assurance" && (sport === "f1" || sport === "cyclisme")));
+  // No Assurance in F1, cycling and tennis (same rule as the backend's isBonusAllowed)
+  const bonuses = BONUSES.filter((item) => !(item.kind === "assurance" && ["f1", "cyclisme", "tennis"].includes(sport)));
 
   const rows = bonuses.map((item) => {
     const isActive = value === item.kind;

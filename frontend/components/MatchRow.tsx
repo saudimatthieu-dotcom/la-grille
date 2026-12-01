@@ -5,7 +5,7 @@ import { BONUSES } from "../config/bonuses";
 import { SPORT_ICONS } from "../config/sports";
 import { colors } from "../config/theme";
 import type { Prediction, SportEvent } from "../types";
-import { eventTitle, formatDay, formatResult, formatTime } from "../utils/format";
+import { eventTitle, formatDay, formatKickoffTime, formatResult } from "../utils/format";
 import TacticIcon from "./TacticIcon";
 
 type Props = {
@@ -55,7 +55,7 @@ export default function MatchRow({ event, prediction, now, seasonOver, onPress }
       <View style={styles.kickoff}>
         {/* numberOfLines + adjustsFontSizeToFit: always one line, the text shrinks a little if needed */}
         <Text style={styles.kickoffTime} numberOfLines={1} adjustsFontSizeToFit>
-          {formatTime(event.startsAt)}
+          {formatKickoffTime(event.sport, event.startsAt)}
         </Text>
         <Text style={styles.kickoffDay} numberOfLines={1} adjustsFontSizeToFit>
           {formatDay(event.startsAt)}

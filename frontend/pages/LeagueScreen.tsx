@@ -3,7 +3,6 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "re
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { RootStackParamList } from "../App";
-import { colors } from "../config/theme";
 import type { LeagueTab } from "../types";
 import LeagueChat from "../components/LeagueChat";
 import LastGridButton from "../components/LastGridButton";
@@ -55,7 +54,6 @@ export default function LeagueScreen({ route }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
   header: {
     paddingHorizontal: 20,

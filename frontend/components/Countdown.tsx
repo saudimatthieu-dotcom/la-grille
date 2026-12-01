@@ -3,12 +3,14 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { colors } from "../config/theme";
-import { formatDay, formatTime } from "../utils/format";
+import { formatDay, formatKickoffTime } from "../utils/format";
 
 type Props = {
   lockAt: string;
   // A match screen: the kick-off is shown next to the countdown
   startsAt?: string;
+  // Only needed when the kick-off time can be unknown (tennis)
+  sport?: string;
 };
 
 // 7 → "07"
@@ -16,7 +18,7 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
-export default function Countdown({ lockAt, startsAt }: Props) {
+export default function Countdown({ lockAt, startsAt, sport = "" }: Props) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function Countdown({ lockAt, startsAt }: Props) {
             <Text style={styles.tileLabel}>Coup d&apos;envoi</Text>
           </View>
           <Text style={styles.kickoff} numberOfLines={1} adjustsFontSizeToFit>
-            {formatTime(startsAt)}
+            {formatKickoffTime(sport, startsAt)}
           </Text>
           <Text style={styles.tileSub}>{formatDay(startsAt)}</Text>
         </View>

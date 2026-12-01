@@ -12,6 +12,7 @@ import Avatar from "../components/Avatar";
 import AvatarPicker from "../components/AvatarPicker";
 import BonusInventory from "../components/BonusInventory";
 import DeleteAccount from "../components/DeleteAccount";
+import Mascot from "../components/Mascot";
 import NotificationSwitches from "../components/NotificationSwitches";
 import { login, logout } from "../reducers/user";
 import { useMe } from "../data/useMe";
@@ -58,7 +59,10 @@ export default function ProfileScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>PROFIL</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>PROFIL</Text>
+        <Mascot pose="profile" />
+      </View>
 
       <View style={styles.identity}>
         <Avatar avatar={user.avatar} username={user.username} size={84} />
@@ -132,17 +136,21 @@ export default function ProfileScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
   content: {
     padding: 20,
     paddingTop: 64,
   },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
   title: {
     color: colors.text,
     fontSize: 26,
     fontWeight: "900",
-    marginBottom: 20,
   },
   identity: {
     alignItems: "center",

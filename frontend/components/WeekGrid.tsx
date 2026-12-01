@@ -99,6 +99,8 @@ export default function WeekGrid({ leagueId, leagueName }: Props) {
             navigation.navigate("OverUnderPrediction", { gridId, event, prediction, leagueId });
           } else if (PODIUM_SPORTS.includes(event.sport)) {
             navigation.navigate("PodiumPrediction", { gridId, event, prediction, leagueId });
+          } else if (event.sport === "tennis") {
+            navigation.navigate("TennisPrediction", { gridId, event, prediction, leagueId });
           }
         }}
       />

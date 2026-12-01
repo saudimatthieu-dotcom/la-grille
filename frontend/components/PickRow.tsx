@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SPORT_ICONS } from "../config/sports";
 import { colors } from "../config/theme";
 import type { PickEvent } from "../types";
-import { eventTitle, formatDay, formatTime } from "../utils/format";
+import { eventTitle, formatDay, formatKickoffTime } from "../utils/format";
 
 type Props = {
   event: PickEvent;
@@ -20,7 +20,7 @@ export default function PickRow({ event, isPicked, onToggle }: Props) {
   return (
     <TouchableOpacity style={[styles.row, isDisabled && styles.rowDisabled]} onPress={onToggle} disabled={isDisabled}>
       <View style={styles.kickoff}>
-        <Text style={styles.kickoffTime}>{formatTime(event.startsAt)}</Text>
+        <Text style={styles.kickoffTime}>{formatKickoffTime(event.sport, event.startsAt)}</Text>
         <Text style={styles.kickoffDay} numberOfLines={1} adjustsFontSizeToFit>
           {formatDay(event.startsAt)}
         </Text>

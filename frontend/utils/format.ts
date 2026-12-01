@@ -33,6 +33,18 @@ export function formatTime(date: string) {
   });
 }
 
+// TheSportsDB often gives no time for tennis: the date then comes at 00:00 UTC
+export function isTimeUnknown(sport: string, date: string) {
+  const value = new Date(date);
+
+  return sport === "tennis" && value.getUTCHours() === 0 && value.getUTCMinutes() === 0;
+}
+
+// The kick-off time, or "--:--" when we don't know it
+export function formatKickoffTime(sport: string, date: string) {
+  return isTimeUnknown(sport, date) ? "--:--" : formatTime(date);
+}
+
 // "28 sept. – 4 oct." for a week number (ISO weeks: Monday → Sunday, January 4th is always in week 1)
 export function formatWeek(season: number, week: number) {
   const january4 = new Date(season, 0, 4);
@@ -65,7 +77,7 @@ export function formatPayload(event: SportEvent, payload: PredictionPayload) {
     return payload.podium.map((name, index) => `${index + 1}. ${name}`).join("  ");
   }
   if (event.sport === "tennis") {
-    return `${payload.winner} bat ${payload.finalist}`;
+    return `Vainqueur : ${payload.winner}`;
   }
   if (payload.overUnder) {
     let team = payload.winner === "home" ? event.homeTeam?.name : event.awayTeam?.name;
@@ -80,10 +92,10 @@ export function formatPayload(event: SportEvent, payload: PredictionPayload) {
 
 // Best score of each sport (same as backend maxPoints) — "Potentiel : 3 points"
 export function maxPoints(sport: string) {
-  if (sport === "football" || sport === "tennis") {
+  if (sport === "football") {
     return 3;
   }
-  if (OVER_UNDER_SPORTS.includes(sport)) {
+  if (sport === "tennis" || OVER_UNDER_SPORTS.includes(sport)) {
     return 2;
   }
   if (sport === "f1" || sport === "cyclisme") {

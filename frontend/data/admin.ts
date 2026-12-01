@@ -30,3 +30,12 @@ export function saveReport(reportId: string, body: { token: Token; action: "hide
 export function loadImportStatus(token: Token) {
   return load(`/admin/import/${token}`);
 }
+
+// The races whose podium the sports APIs didn't give
+export function loadWaitingRaces(token: Token) {
+  return load(`/admin/results/${token}`);
+}
+
+export function savePodium(eventId: string, body: { token: Token; podium: string[] }) {
+  return send("PUT", `/admin/results/${eventId}`, body);
+}

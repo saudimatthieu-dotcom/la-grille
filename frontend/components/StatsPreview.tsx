@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     borderWidth: 1,
     borderRadius: 20,
-    backgroundColor: "rgba(215, 245, 64, 0.08)",
+    backgroundColor: "rgba(86, 204, 86, 0.08)",
     paddingVertical: 10,
     marginTop: 12,
   },

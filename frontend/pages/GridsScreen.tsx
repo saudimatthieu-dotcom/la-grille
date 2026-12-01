@@ -8,6 +8,7 @@ import type { RootState } from "../App";
 import { colors } from "../config/theme";
 import WeekGrid from "../components/WeekGrid";
 import AdBanner from "../components/AdBanner";
+import Mascot from "../components/Mascot";
 import GridSwitcher from "../components/GridSwitcher";
 import type { MyLeague } from "../components/HomeLeagueCard";
 import { loadMyLeagues } from "../data/leagues";
@@ -43,17 +44,22 @@ export default function GridsScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.title}>MES GRILLES</Text>
-        <TouchableOpacity
-          onPress={() =>
-            Alert.alert(
-              "Mes grilles",
-              "Chaque bouton en haut correspond à une de tes ligues : touche-le (ou les flèches) pour passer d'une grille à l'autre. Le compteur indique combien de matchs tu as pronostiqués."
-            )
-          }
-        >
-          <Ionicons name="information-circle-outline" size={32} color={colors.accent} />
-        </TouchableOpacity>
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+            MES GRILLES
+          </Text>
+          <TouchableOpacity
+            onPress={() =>
+              Alert.alert(
+                "Mes grilles",
+                "Chaque bouton en haut correspond à une de tes ligues : touche-le (ou les flèches) pour passer d'une grille à l'autre. Le compteur indique combien de matchs tu as pronostiqués."
+              )
+            }
+          >
+            <Ionicons name="information-circle-outline" size={26} color={colors.accent} />
+          </TouchableOpacity>
+        </View>
+        <Mascot pose="grids" />
       </View>
 
       {leagues.length > 1 && <GridSwitcher leagues={leagues} selectedId={selected?._id ?? ""} onSelect={(league) => setSelectedId(league._id)} />}
@@ -73,7 +79,6 @@ export default function GridsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
   content: {
     padding: 20,
@@ -85,7 +90,15 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 20,
   },
+  // The title and its info button stay together, the mascot goes to the right
+  titleRow: {
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   title: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 30,
     fontWeight: "900",

@@ -5,7 +5,7 @@ import { useIsFocused } from "@react-navigation/native";
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSelector } from "react-redux";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList, TabParamList } from "../App";
 import { colors } from "../config/theme";
@@ -14,6 +14,7 @@ import LastGridCarousel from "../components/LastGridCarousel";
 import StatsPreview from "../components/StatsPreview";
 import type { MyLeague } from "../components/HomeLeagueCard";
 import AdBanner from "../components/AdBanner";
+import Mascot from "../components/Mascot";
 import { loadMyLeagues } from "../data/leagues";
 
 type Props = CompositeScreenProps<
@@ -67,7 +68,7 @@ export default function ResultsScreen({ navigation }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Text style={styles.title}>RÉSULTATS</Text>
-        <Ionicons name="stats-chart" size={30} color={colors.accent} />
+        <Mascot pose="results" />
       </View>
 
       <View style={styles.tabs}>
@@ -123,7 +124,6 @@ export default function ResultsScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
   content: {
     padding: 20,

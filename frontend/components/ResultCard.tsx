@@ -5,7 +5,7 @@ import type { TacticKind } from "../config/bonuses";
 import { SPORT_ICONS } from "../config/sports";
 import { colors } from "../config/theme";
 import type { Bonus, PredictionPayload, SportEvent } from "../types";
-import { eventTitle, formatDate, formatPayload, formatResult } from "../utils/format";
+import { eventTitle, formatDate, formatDay, formatPayload, formatResult, isTimeUnknown } from "../utils/format";
 import TacticIcon from "./TacticIcon";
 
 // One match of my grid, as the results route sends it
@@ -49,7 +49,11 @@ export default function ResultCard({ item }: { item: ResultItem }) {
         <Text style={styles.cardTitle}>{eventTitle(item.event)}</Text>
         <Text style={styles.score}>{formatResult(item.event)}</Text>
       </View>
-      <Text style={styles.cardDate}>{formatDate(item.event.startsAt)}</Text>
+      <Text style={styles.cardDate}>
+        {isTimeUnknown(item.event.sport, item.event.startsAt)
+          ? formatDay(item.event.startsAt)
+          : formatDate(item.event.startsAt)}
+      </Text>
 
       <Text style={styles.label}>TON PRONO</Text>
       <Text style={styles.prono}>{item.payload ? formatPayload(item.event, item.payload) : "Pas de prono"}</Text>
