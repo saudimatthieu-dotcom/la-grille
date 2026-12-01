@@ -1,15 +1,15 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 
-import { AVATARS } from "../config/avatars";
+import { AVATAR_IMAGES, AVATARS } from "../config/avatars";
 import { colors } from "../config/theme";
 
 type Props = {
-  // The avatar I have now: it gets the accent border
+  // The avatar I have now: it gets the accent ring
   selected?: string | null;
   onSelect: (avatar: string) => void;
 };
 
-// The grid of emoji avatars on the Profil page: a tap picks one
+// The grid of mascot avatars on the Profil page: a tap picks one
 export default function AvatarPicker({ selected, onSelect }: Props) {
   const choices = AVATARS.map((avatar) => (
     <TouchableOpacity
@@ -17,7 +17,7 @@ export default function AvatarPicker({ selected, onSelect }: Props) {
       style={[styles.avatarChoice, selected === avatar && styles.avatarSelected]}
       onPress={() => onSelect(avatar)}
     >
-      <Text style={styles.avatarEmoji}>{avatar}</Text>
+      <Image source={AVATAR_IMAGES[avatar]} style={styles.avatarImage} />
     </TouchableOpacity>
   ));
 
@@ -31,21 +31,22 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 20,
   },
+  // The ring around the picture: invisible until it's the one I have
   avatarChoice: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1.5,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderColor: "transparent",
+    borderWidth: 3,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarSelected: {
     borderColor: colors.accent,
-    borderWidth: 2.5,
   },
-  avatarEmoji: {
-    fontSize: 26,
+  avatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
   },
 });
