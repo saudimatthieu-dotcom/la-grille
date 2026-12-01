@@ -77,26 +77,18 @@ describe("scorePodium", () => {
 });
 
 describe("scoreTennis", () => {
-  const result = { winner: "Alcaraz", finalist: "Sinner" };
+  const result = { winner: "Alcaraz" };
 
-  it("gives 3 pts for the exact final", () => {
-    expect(scoreTennis({ winner: "Alcaraz", finalist: "Sinner" }, result)).toBe(3);
+  it("gives 2 pts for the right winner", () => {
+    expect(scoreTennis({ winner: "Alcaraz" }, result)).toBe(2);
   });
 
-  it("gives 2 pts for both finalists swapped", () => {
-    expect(scoreTennis({ winner: "Sinner", finalist: "Alcaraz" }, result)).toBe(2);
+  it("gives 0 pt for the wrong winner", () => {
+    expect(scoreTennis({ winner: "Sinner" }, result)).toBe(0);
   });
 
-  it("gives 2 pts for the right winner and a wrong finalist", () => {
-    expect(scoreTennis({ winner: "Alcaraz", finalist: "Djokovic" }, result)).toBe(2);
-  });
-
-  it("gives 1 pt when only the predicted finalist reached the final", () => {
-    expect(scoreTennis({ winner: "Djokovic", finalist: "Sinner" }, result)).toBe(1);
-  });
-
-  it("gives 0 pt when neither reached the final", () => {
-    expect(scoreTennis({ winner: "Djokovic", finalist: "Zverev" }, result)).toBe(0);
+  it("gives 0 pt without a predicted winner", () => {
+    expect(scoreTennis({}, result)).toBe(0);
   });
 });
 
@@ -109,7 +101,7 @@ describe("scorePrediction", () => {
     expect(scorePrediction("hockey", { winner: "away", overUnder: "under" }, { homeScore: 2, awayScore: 3 }, 5.5)).toBe(2);
     expect(scorePrediction("baseball", { winner: "home", overUnder: "under" }, { homeScore: 5, awayScore: 4 }, 8.5)).toBe(1);
     expect(scorePrediction("f1", { podium: ["A", "B", "C"] }, { podium: ["A", "B", "C"] })).toBe(6);
-    expect(scorePrediction("tennis", { winner: "A", finalist: "B" }, { winner: "A", finalist: "B" })).toBe(3);
+    expect(scorePrediction("tennis", { winner: "A" }, { winner: "A" })).toBe(2);
   });
 
   it("gives 0 pt for an unknown sport", () => {
@@ -167,6 +159,10 @@ describe("isBonusAllowed", () => {
   it("refuses the assurance in F1 and cycling", () => {
     expect(isBonusAllowed("assurance", "f1")).toBe(false);
     expect(isBonusAllowed("assurance", "cyclisme")).toBe(false);
+  });
+
+  it("refuses the assurance in tennis", () => {
+    expect(isBonusAllowed("assurance", "tennis")).toBe(false);
   });
 
   it("allows the doubleur and the bouclier in F1", () => {

@@ -15,7 +15,7 @@ import { postWeeklyRecaps } from "../modules/weeklyRecap";
 import { finishSeasons } from "../modules/seasons";
 import { awardMonthlyPrize } from "../modules/monthlyPrize";
 import type { Result } from "../modules/scoring";
-import { fetchEventResult } from "../providers/thesportsdb";
+import { fetchCyclingResult, fetchEventResult, fetchTennisResult } from "../providers/thesportsdb";
 import { fetchRacePodium } from "../providers/jolpica";
 import { getImportStatus, IMPORT_DAYS, startImport } from "../modules/importEvents";
 import { NOTIFICATION_TEXTS, sendPush } from "../modules/sendPush";
@@ -53,6 +53,14 @@ const MATCH_LENGTH_MS = 2 * 60 * 60 * 1000;
 
 function fetchResult(event: InstanceType<typeof Event>): Promise<Result | null> {
   const externalId = event.externalId ?? "";
+
+  if (event.provider === "thesportsdb" && event.sport === "tennis") {
+    return fetchTennisResult(externalId, [event.homeTeam?.name ?? "", event.awayTeam?.name ?? ""]);
+  }
+
+  if (event.provider === "thesportsdb" && event.sport === "cyclisme") {
+    return fetchCyclingResult(externalId, event.participants.map((participant) => participant.name ?? ""));
+  }
 
   if (event.provider === "thesportsdb") {
     return fetchEventResult(externalId);

@@ -3,16 +3,15 @@
 
 export type Competition = {
   leagueId: string;
-  sport: "football" | "basket" | "rugby" | "handball" | "americanfootball" | "hockey" | "baseball";
+  sport: "football" | "basket" | "rugby" | "handball" | "americanfootball" | "hockey" | "baseball" | "tennis" | "cyclisme";
   competition: string;
+  riders?: string[];
   ouLine?: number;
-  // How the month is fetched: round by round (default), or day by day on weekends (the NBA, NHL and MLB play
-  // every day and have no rounds)
-  schedule?: "rounds" | "weekends";
+  schedule?: "rounds" | "weekends" | "days";
 };
 
-// TheSportsDB league ids — the free key "3" gives 5 matches per call (per round, or per day for the NBA)
 export const THESPORTSDB_COMPETITIONS: Competition[] = [
+  // Football
   { leagueId: "4334", sport: "football", competition: "Ligue 1" },
   { leagueId: "4328", sport: "football", competition: "Premier League" },
   { leagueId: "4335", sport: "football", competition: "Liga" },
@@ -25,15 +24,94 @@ export const THESPORTSDB_COMPETITIONS: Competition[] = [
   { leagueId: "4490", sport: "football", competition: "Ligue des nations" },
   { leagueId: "4346", sport: "football", competition: "MLS" },
   { leagueId: "4849", sport: "football", competition: "Women's Super League" },
-  // Over/under lines are a game setting (no free API gives betting lines)
+  // more
   { leagueId: "4387", sport: "basket", competition: "NBA", ouLine: 227.5, schedule: "weekends" },
   { leagueId: "4423", sport: "basket", competition: "Betclic Élite", ouLine: 165.5 },
   { leagueId: "4430", sport: "rugby", competition: "Top 14", ouLine: 42.5 },
   { leagueId: "4414", sport: "rugby", competition: "Premiership", ouLine: 50.5 },
   { leagueId: "4714", sport: "rugby", competition: "Tournoi des Six Nations", ouLine: 46.5 },
   { leagueId: "4536", sport: "handball", competition: "Starligue", ouLine: 58.5 },
-  // American sports — the lines are estimates, to adjust with the clients
+  // American sports 
   { leagueId: "4391", sport: "americanfootball", competition: "NFL", ouLine: 45.5 },
   { leagueId: "4380", sport: "hockey", competition: "NHL", ouLine: 5.5, schedule: "weekends" },
   { leagueId: "4424", sport: "baseball", competition: "MLB", ouLine: 8.5, schedule: "weekends" },
+  // Tennis
+  { leagueId: "4464", sport: "tennis", competition: "ATP" },
+  { leagueId: "4517", sport: "tennis", competition: "WTA" },
+  // Cycling: TheSportsDB gives no start list, so the riders players pick from are listed here.
+  // Spelled like in TheSportsDB's results (checked December 2026) — to update each season
+  {
+    leagueId: "4465",
+    sport: "cyclisme",
+    competition: "UCI World Tour",
+    schedule: "days",
+    riders: [
+      // Stage races
+      "Tadej Pogačar",
+      "Jonas Vingegaard",
+      "Remco Evenepoel",
+      "Primož Roglič",
+      "João Almeida",
+      "Juan Ayuso",
+      "Isaac del Toro",
+      "Antonio Tiberi",
+      "Felix Gall",
+      "Jay Vine",
+      "Luke Plapp",
+      "Lennert Van Eetvelt",
+      "Tobias Halland Johannessen",
+      // Classics and puncheurs
+      "Mathieu van der Poel",
+      "Wout van Aert",
+      "Tom Pidcock",
+      "Mads Pedersen",
+      "Christophe Laporte",
+      "Jhonatan Narváez",
+      "Tim van Dijke",
+      "Florian Vermeersch",
+      "Joshua Tarling",
+      // Sprinters
+      "Jasper Philipsen",
+      "Jonathan Milan",
+      "Tim Merlier",
+      "Biniam Girmay",
+      "Arnaud De Lie",
+      "Sam Welsford",
+      "Ethan Vernon",
+      "Tobias Lund Andresen",
+      "Matthew Brennan",
+      "Laurence Pithie",
+    ],
+  },
+  {
+    leagueId: "5312",
+    sport: "cyclisme",
+    competition: "UCI World Tour femmes",
+    schedule: "days",
+    riders: [
+      "Lotte Kopecky",
+      "Demi Vollering",
+      "Pauline Ferrand-Prévot",
+      "Katarzyna Niewiadoma",
+      "Elisa Longo Borghini",
+      "Anna van der Breggen",
+      "Marlen Reusser",
+      "Kimberley Le Court",
+      "Évita Muzic",
+      "Cédrine Kerbaol",
+      "Puck Pieterse",
+      "Marianne Vos",
+      "Mischa Bredewold",
+      "Élise Chabbey",
+      "Karlijn Swinkels",
+      "Noemi Rüegg",
+      // Sprinters
+      "Lorena Wiebes",
+      "Charlotte Kool",
+      "Elisa Balsamo",
+      "Ally Wollaston",
+      "Femke Gerritse",
+      "Sarah Van Dam",
+    ],
+  },
 ];

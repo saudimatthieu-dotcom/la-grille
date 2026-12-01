@@ -1,21 +1,20 @@
 // TheSportsDB — football, basket, rugby (https://www.thesportsdb.com/documentation)
 import type { Competition } from "../config/competitions";
+import { parseTennisMatch } from "../modules/parseTennisMatch";
+import { tennisLockAt } from "../modules/tennisLockAt";
+import { parseTennisWinner } from "../modules/parseTennisWinner";
+import { parseCyclingPodium, type ResultRow } from "../modules/parseCyclingPodium";
 
 const BASE_URL = "https://www.thesportsdb.com/api/v1/json";
-// "123" = the free test key (the old "3" answers 403 since autumn 2026) — a premium key goes in THESPORTSDB_KEY
 const API_KEY = process.env.THESPORTSDB_KEY || "123";
-
-// Statuses TheSportsDB uses for a finished match
 const FINISHED_STATUSES = ["FT", "AOT", "AET", "PEN", "Match Finished"];
-
-// Calls are spaced out: the import waits this long before each call, one call at a time
 const CALL_GAP_MS = 2100;
-
-// A round number can't loop forever: a month is 5 rounds at most (one a week)
 const MAX_ROUNDS = 6;
 
 type ApiEvent = {
   idEvent: string;
+  // The match's title — for tennis, the only place the players' names are
+  strEvent: string;
   strHomeTeam: string;
   strAwayTeam: string;
   strHomeTeamBadge: string | null;
@@ -26,13 +25,13 @@ type ApiEvent = {
   intAwayScore: string | null;
   intRound: string | null;
   strSeason: string | null;
+  strResult?: string | null;
 };
 
 type ApiResponse = {
   events: ApiEvent[] | null;
 };
 
-// "2026-10-09T18:45:00" is UTC but has no "Z": add it, otherwise it's read as local time
 function toDate(timestamp: string) {
   return new Date(timestamp.endsWith("Z") ? timestamp : `${timestamp}Z`);
 }
@@ -41,16 +40,10 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// The free key lets about 11 calls through, then answers 429 "come back in 2 minutes" (header retry-after)
 const DEFAULT_RETRY_SECONDS = 120;
-// A patient call waits and tries again this many times before giving up
 const MAX_RETRIES = 3;
 
-// One call to the API, after a pause — the import and the results make their calls one after the other.
-// A refusal (403 dead key, 429 too many calls) answers text, not JSON: we say so instead of a JSON parse error.
-// patient: on a 429, wait as long as the API asks and try again (the month import — it takes a while, nobody is
-// waiting for the answer). Not patient (the results, called every hour): fail at once, the next call tries again
-export async function callApi(path: string, patient = false): Promise<ApiEvent[]> {
+async function callJson<T>(path: string, patient: boolean): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     await wait(CALL_GAP_MS);
     const response = await fetch(`${BASE_URL}/${API_KEY}/${path}`);
@@ -65,9 +58,13 @@ export async function callApi(path: string, patient = false): Promise<ApiEvent[]
       throw new Error(`TheSportsDB answered ${response.status}`);
     }
 
-    const data = (await response.json()) as ApiResponse;
-    return data.events ?? [];
+    return (await response.json()) as T;
   }
+}
+
+// The same call, for the endpoints that answer a list of events
+export function callApi(path: string, patient = false) {
+  return callJson<ApiResponse>(path, patient).then((data) => data.events ?? []);
 }
 
 // An API match in the shape of our Event model
@@ -85,6 +82,58 @@ function toEvent(competition: Competition, event: ApiEvent) {
     lockAt: startsAt,
     ouLine: competition.ouLine,
   };
+}
+
+function toTennisEvent(event: ApiEvent) {
+  const match = parseTennisMatch(event.strEvent);
+
+  if (!match) {
+    return null;
+  }
+
+  const startsAt = toDate(event.strTimestamp as string);
+
+  return {
+    sport: "tennis" as const,
+    provider: "thesportsdb",
+    externalId: event.idEvent,
+    competition: match.tournament,
+    homeTeam: { name: match.home },
+    awayTeam: { name: match.away },
+    startsAt,
+    lockAt: tennisLockAt(startsAt),
+  };
+}
+
+function toCyclingEvent(competition: Competition, event: ApiEvent) {
+  if (!competition.riders) {
+    return null;
+  }
+
+  const startsAt = toDate(event.strTimestamp as string);
+
+  return {
+    sport: "cyclisme" as const,
+    provider: "thesportsdb",
+    externalId: event.idEvent,
+    competition: event.strEvent,
+    participants: competition.riders.map((name) => ({name})),
+    startsAt,
+    lockAt: startsAt,
+  };
+}
+
+// Each sport has its own shape: tennis and cycling don't have two teams
+function toModelEvent(competition: Competition, event: ApiEvent) {
+  if (competition.sport === "tennis") {
+    return toTennisEvent(event);
+  }
+
+  if (competition.sport === "cyclisme") {
+    return toCyclingEvent(competition, event);
+  }
+
+  return toEvent(competition, event);
 }
 
 // The rounds from "round" on, until one is empty or starts after "until" (football, rugby, Betclic Élite)
@@ -109,13 +158,15 @@ function fetchRounds(competition: Competition, season: string, round: number, un
   });
 }
 
-// "2026-10-10" for every Saturday and Sunday from today to "until" (the NBA plays every day: weekends are enough)
-function weekendDays(from: Date, until: Date) {
+// "2026-10-10" for every day from "from" to "until", or only the Saturdays and Sundays
+function matchDays(from: Date, until: Date, weekendsOnly: boolean) {
   const days: string[] = [];
   const day = new Date(from);
 
   while (day <= until) {
-    if (day.getDay() === 0 || day.getDay() === 6) {
+    const isWeekend = day.getDay() === 0 || day.getDay() === 6;
+
+    if (!weekendsOnly || isWeekend) {
       days.push(day.toISOString().slice(0, 10));
     }
     day.setDate(day.getDate() + 1);
@@ -130,9 +181,9 @@ export function fetchEventsUntil(competition: Competition, until: Date) {
 
   let request: Promise<ApiEvent[]>;
 
-  if (competition.schedule === "weekends") {
+  if (competition.schedule === "weekends" || competition.schedule === "days") {
     // One call per day, one after the other
-    request = weekendDays(now, until).reduce(
+    request = matchDays(now, until, competition.schedule === "weekends").reduce(
       (previous, day) =>
         previous.then((collected) =>
           callApi(`eventsday.php?d=${day}&l=${competition.leagueId}`, true).then((events) => [...collected, ...events])
@@ -157,7 +208,9 @@ export function fetchEventsUntil(competition: Competition, until: Date) {
   return request.then((events) =>
     events
       .filter((event) => event.strTimestamp)
-      .map((event) => toEvent(competition, event))
+      .map((event) => toModelEvent(competition, event))
+      // An unreadable tennis match, or a race with no riders, is skipped.
+      .filter((event) => event !== null)
       // A round can hold a match already played, or one after the month
       .filter((event) => event.startsAt >= now && event.startsAt <= until)
   );
@@ -182,4 +235,23 @@ export function fetchEventResult(externalId: string) {
 
       return { homeScore: Number(event.intHomeScore), awayScore: Number(event.intAwayScore) };
     });
+}
+
+// Winner of a tennis match, or null if there is no result yet. TheSportsDB leaves the status empty
+// for tennis: the "A beat B" text is what says the match is over
+export function fetchTennisResult(externalId: string, players: string[]) {
+  return callApi(`lookupevent.php?id=${externalId}`).then((events) => {
+    const winner = parseTennisWinner(events[0]?.strResult ?? "", players);
+
+    return winner ? { winner } : null;
+  });
+}
+
+// Podium of a cycling race, or null while TheSportsDB doesn't have the 3 places
+export function fetchCyclingResult(externalId: string, riders: string[]) {
+  return callJson<{ results: ResultRow[] | null }>(`eventresults.php?id=${externalId}`, false).then((data) => {
+    const podium = parseCyclingPodium(data.results ?? [], riders);
+
+    return podium ? { podium } : null;
+  });
 }

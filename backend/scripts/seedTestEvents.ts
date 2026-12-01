@@ -59,21 +59,9 @@ const SEEDS: Seed[] = [
     participants: DRIVERS,
     result: { podium: ["Norris", "Verstappen", "Hadjar"] },
   },
-  // Tennis: winner + finalist among the players
-  {
-    sport: "tennis",
-    competition: "ATP Paris Masters",
-    hours: 40,
-    participants: ["Sinner", "Alcaraz", "Djokovic", "Zverev"],
-    result: { winner: "Sinner", finalist: "Alcaraz" },
-  },
-  {
-    sport: "tennis",
-    competition: "WTA Finals",
-    hours: 34,
-    participants: ["Swiatek", "Sabalenka", "Gauff", "Rybakina"],
-    result: { winner: "Sabalenka", finalist: "Swiatek" },
-  },
+  // Tennis: one match, the winner among the two players
+  { sport: "tennis", competition: "ATP Paris Masters", hours: 40, home: "Sinner", away: "Alcaraz", result: { winner: "Sinner" } },
+  { sport: "tennis", competition: "WTA Finals", hours: 34, home: "Swiatek", away: "Sabalenka", result: { winner: "Sabalenka" } },
   // Cycling: a podium of 3 (no prediction screen in the app yet)
   {
     sport: "cyclisme",

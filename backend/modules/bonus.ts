@@ -46,7 +46,7 @@ export function bonusError(kind: BonusKind, isPublic: boolean, sport: string, st
   }
 
   if (!isBonusAllowed(kind, sport)) {
-    return "No assurance in F1 and cycling";
+    return "No assurance in F1, cycling and tennis";
   }
 
   if (stock[kind] <= 0) {

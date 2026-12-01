@@ -31,7 +31,7 @@ describe("bonusError", () => {
   });
 
   it("refuses the assurance in F1", () => {
-    expect(bonusError("assurance", false, "f1", fullStock)).toBe("No assurance in F1 and cycling");
+    expect(bonusError("assurance", false, "f1", fullStock)).toBe("No assurance in F1, cycling and tennis");
   });
 
   it("refuses a bonus already used this week", () => {

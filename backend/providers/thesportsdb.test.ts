@@ -1,4 +1,4 @@
-import { callApi } from "./thesportsdb";
+import { callApi, fetchEventsUntil } from "./thesportsdb";
 
 // A fake answer of the API: status, headers and the JSON body
 function answer(status: number, body: object = {}, headers: Record<string, string> = {}) {
@@ -102,5 +102,88 @@ describe("callApi", () => {
 
     await failure;
     expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("fetchEventsUntil — tennis", () => {
+  const originalFetch = global.fetch;
+  const atp = { leagueId: "4464", sport: "tennis" as const, competition: "ATP" };
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date("2027-01-01T12:00:00Z") });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    global.fetch = originalFetch;
+  });
+
+  it("builds a match from its title and closes it one day early", async () => {
+    // No round number: the next match is the only call
+    const events = [{ idEvent: "1", strEvent: "Brisbane International Tiafoe vs Vukic", strTimestamp: "2027-01-05T00:00:00" }];
+    global.fetch = jest.fn().mockResolvedValue(answer(200, { events }));
+
+    const result = fetchEventsUntil(atp, new Date("2027-02-01T00:00:00Z"));
+    await jest.advanceTimersByTimeAsync(5000);
+
+    expect(await result).toEqual([
+      {
+        sport: "tennis",
+        provider: "thesportsdb",
+        externalId: "1",
+        competition: "Brisbane International",
+        homeTeam: { name: "Tiafoe" },
+        awayTeam: { name: "Vukic" },
+        startsAt: new Date("2027-01-05T00:00:00Z"),
+        lockAt: new Date("2027-01-04T00:00:00Z"),
+      },
+    ]);
+  });
+
+  it("skips a match from an unknown tournament", async () => {
+    const events = [{ idEvent: "2", strEvent: "Unknown Open Tiafoe vs Vukic", strTimestamp: "2027-01-05T00:00:00" }];
+    global.fetch = jest.fn().mockResolvedValue(answer(200, { events }));
+
+    const result = fetchEventsUntil(atp, new Date("2027-02-01T00:00:00Z"));
+    await jest.advanceTimersByTimeAsync(5000);
+
+    expect(await result).toEqual([]);
+  });
+});
+
+describe("fetchEventsUntil — cycling", () => {
+  const originalFetch = global.fetch;
+  const tour = {
+    leagueId: "4465",
+    sport: "cyclisme" as const,
+    competition: "UCI World Tour",
+    riders: ["Mathieu van der Poel"],
+    schedule: "days" as const,
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date("2027-01-01T12:00:00Z") });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    global.fetch = originalFetch;
+  });
+
+  it("asks day by day and keeps every stage", async () => {
+    const stage = (id: string, date: string) =>
+      answer(200, { events: [{ idEvent: id, strEvent: `Stage ${id}`, strTimestamp: `${date}T00:00:00` }] });
+
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(answer(200, { events: null }))
+      .mockResolvedValueOnce(stage("1", "2027-01-02"))
+      .mockResolvedValueOnce(stage("2", "2027-01-03"));
+
+    const result = fetchEventsUntil(tour, new Date("2027-01-03T12:00:00Z"));
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect((await result).map((event) => event.externalId)).toEqual(["1", "2"]);
+    expect(global.fetch).toHaveBeenCalledTimes(3);
   });
 });

@@ -97,24 +97,9 @@ export function scorePodium(payload: Payload, result: Result) {
   return points;
 }
 
-// Tennis — each predicted player who reached the final: 1 pt, exact winner: +1 pt (max 3)
+// Tennis — one match, right winner: 2 pts
 export function scoreTennis(payload: Payload, result: Result) {
-  const finalists = [result.winner, result.finalist];
-  let points = 0;
-
-  if (payload.winner && finalists.includes(payload.winner)) {
-    points += 1;
-  }
-
-  if (payload.finalist && finalists.includes(payload.finalist)) {
-    points += 1;
-  }
-
-  if (payload.winner && payload.winner === result.winner) {
-    points += 1;
-  }
-
-  return points;
+  return payload.winner && payload.winner === result.winner ? 2 : 0;
 }
 
 // Picks the right rule for the sport
@@ -136,10 +121,10 @@ export function scorePrediction(sport: string, payload: Payload, result: Result,
 
 // Best possible score per sport — the Assurance gives this
 export function maxPoints(sport: string) {
-  if (sport === "football" || sport === "tennis") {
+  if (sport === "football") {
     return 3;
   }
-  if (OVER_UNDER_SPORTS.includes(sport)) {
+  if (sport === "tennis" || OVER_UNDER_SPORTS.includes(sport)) {
     return 2;
   }
   if (sport === "f1" || sport === "cyclisme") {
@@ -162,9 +147,10 @@ export type Bonus = {
   bouclier?: boolean;
 };
 
-// The Assurance gives the max: on a podium (F1, cycling) that's 6 points for almost nothing, so it's not allowed there
+// The Assurance gives the max: on a podium (F1, cycling) that's 6 points for almost nothing, and in tennis
+// (right winner or nothing) it would never change anything — so it's not allowed there
 export function isBonusAllowed(kind: string, sport: string) {
-  return !(kind === "assurance" && (sport === "f1" || sport === "cyclisme"));
+  return !(kind === "assurance" && ["f1", "cyclisme", "tennis"].includes(sport));
 }
 
 // Applies a bonus to the raw points of one prediction
