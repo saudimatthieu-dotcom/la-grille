@@ -26,7 +26,7 @@ Every week, players predict the results of real matches, earn points when they a
 | -------- | ------------ |
 | Mobile   | Expo, React Native, TypeScript, React Navigation, Redux Toolkit, redux-persist, expo-notifications |
 | Backend  | Express, TypeScript, MongoDB (Mongoose), bcrypt, uid2 |
-| Tests    | Jest, 140 tests (scoring, rankings, bonuses, seasons, moderation, notifications), run with the type checks by GitHub Actions on every push |
+| Tests    | Jest, 178 tests (scoring, rankings, bonuses, seasons, moderation, notifications), run with the type checks by GitHub Actions on every push |
 | Data     | [TheSportsDB](https://www.thesportsdb.com) (football, basketball, rugby, handball, American sports), [Jolpica F1](https://github.com/jolpica/jolpica-f1) (Formula 1) |
 | Hosting  | Render (API), EAS Build (Android app) |
 
@@ -85,10 +85,10 @@ Environment variables:
 
 **Tests**
 
-157 Jest tests: the game rules (scoring, rankings, bonuses, seasons, moderation, notifications) and the API routes, called over HTTP with supertest.
+178 Jest tests: the game rules (scoring, rankings, bonuses, seasons, moderation, notifications) and the API routes, called over HTTP with supertest.
 
 ```bash
-npm test                                          # everything that needs no database
+npm test                                          # 170 tests that need no database (the other 8 are skipped)
 ```
 
 The tests that write to a database (`routes/reports.test.ts`) run only when `CONNECTION_STRING` points at a database whose name contains `test`. Locally, with any MongoDB:
@@ -98,7 +98,7 @@ docker run -d -p 27017:27017 mongo:7             # or: podman run -d -p 27017:27
 CONNECTION_STRING=mongodb://127.0.0.1:27017/lagrille-test npm test
 ```
 
-GitHub Actions runs the type checks and all 157 tests on every push, with a throwaway MongoDB container.
+GitHub Actions runs the type checks and all 178 tests on every push, with a throwaway MongoDB container.
 
 **Mobile app**
 
