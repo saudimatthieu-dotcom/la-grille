@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { splitTacticText } from "../config/bonuses";
 import type { ChatMessage } from "../types";
 import Avatar from "./Avatar";
@@ -144,6 +144,7 @@ const styles = StyleSheet.create({
   bubbleOther: {
     alignSelf: "flex-start",
     backgroundColor: colors.card,
+    ...tileShadow,
   },
   author: {
     color: colors.accent,
@@ -175,6 +176,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderWidth: 1,
     backgroundColor: colors.card,
+    ...tileShadow,
     gap: 8,
   },
   reasonsTitle: {

@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList } from "../App";
 import { DRAW_SPORTS } from "../config/sports";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import Countdown from "../components/Countdown";
 import BonusBar from "../components/BonusBar";
 import TeamLogo from "../components/TeamLogo";
@@ -207,6 +207,7 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     alignItems: "center",
     backgroundColor: colors.card,
+    ...tileShadow,
   },
   choiceSelected: {
     borderColor: colors.accent,

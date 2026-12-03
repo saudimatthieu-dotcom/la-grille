@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { formatDay, formatKickoffTime } from "../utils/format";
 
 type Props = {
@@ -12,6 +12,8 @@ type Props = {
   // Only needed when the kick-off time can be unknown (tennis)
   sport?: string;
 };
+
+const ONE_HOUR = 60 * 60 * 1000;
 
 // 7 → "07"
 function pad(value: number) {
@@ -41,6 +43,15 @@ export default function Countdown({ lockAt, startsAt, sport = "" }: Props) {
   // Shorter for the half-width tile: "1j 08h55"
   const shortCountdown = days > 0 ? `${days}j ${pad(hours)}h${pad(minutes)}` : time;
 
+  // Green while there is time, yellow in the last hour, red once closed
+  let timerColor = colors.accent;
+  if (isLocked) {
+    timerColor = colors.danger;
+  } else if (remaining < ONE_HOUR) {
+    timerColor = colors.gold;
+  }
+  const highlight = { borderColor: timerColor };
+
   // Match screen: two tiles side by side — when it kicks off, how long I have left
   if (startsAt) {
     return (
@@ -56,17 +67,13 @@ export default function Countdown({ lockAt, startsAt, sport = "" }: Props) {
           <Text style={styles.tileSub}>{formatDay(startsAt)}</Text>
         </View>
 
-        <View style={styles.tile}>
+        <View style={[styles.tile, styles.timerBox, highlight]}>
           <View style={styles.tileHeader}>
-            <Ionicons
-              name={isLocked ? "lock-closed" : "time-outline"}
-              size={16}
-              color={isLocked ? colors.danger : colors.accent}
-            />
-            <Text style={styles.tileLabel}>{isLocked ? "Pronostics" : "Verrouillage dans"}</Text>
+            <Ionicons name={isLocked ? "lock-closed" : "timer-outline"} size={18} color={timerColor} />
+            <Text style={styles.timerLabel}>{isLocked ? "Pronostics" : "Verrouillage dans"}</Text>
           </View>
           {/* adjustsFontSizeToFit: shrinks the text instead of wrapping it on a small phone */}
-          <Text style={isLocked ? styles.lockedValue : styles.countdown} numberOfLines={1} adjustsFontSizeToFit>
+          <Text style={[styles.tileTime, { color: timerColor }]} numberOfLines={1} adjustsFontSizeToFit>
             {isLocked ? "Fermés" : shortCountdown}
           </Text>
         </View>
@@ -74,50 +81,50 @@ export default function Countdown({ lockAt, startsAt, sport = "" }: Props) {
     );
   }
 
-  if (isLocked) {
-    return (
-      <View style={styles.container}>
-        <Ionicons name="lock-closed" size={18} color={colors.danger} />
-        <Text style={styles.locked}>Grille verrouillée</Text>
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.container}>
-      <Ionicons name="time-outline" size={18} color={colors.accent} />
-      <Text style={styles.label}>Verrouillage dans</Text>
-      <Text style={styles.time}>{countdown}</Text>
+    <View style={[styles.container, styles.timerBox, highlight]}>
+      <View style={styles.header}>
+        <Ionicons name={isLocked ? "lock-closed" : "timer-outline"} size={20} color={timerColor} />
+        <Text style={styles.timerLabel}>{isLocked ? "Grille verrouillée" : "Verrouillage dans"}</Text>
+      </View>
+      {!isLocked && (
+        <Text style={[styles.time, { color: timerColor }]} numberOfLines={1} adjustsFontSizeToFit>
+          {countdown}
+        </Text>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: 8,
     backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
+    ...tileShadow,
     borderRadius: 14,
-    padding: 14,
+    padding: 12,
     marginBottom: 20,
   },
-  label: {
-    color: colors.muted,
-    fontSize: 14,
+  // The countdown's own box: a thick coloured border and a darker fill, so it stands out from the other tiles
+  timerBox: {
+    backgroundColor: "rgba(11, 15, 20, 0.88)",
+    borderWidth: 2,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  timerLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "800",
   },
   time: {
-    color: colors.accent,
-    fontSize: 18,
+    fontSize: 36,
     fontWeight: "900",
     fontVariant: ["tabular-nums"],
-  },
-  locked: {
-    color: colors.danger,
-    fontSize: 14,
-    fontWeight: "800",
+    marginTop: 2,
   },
   tiles: {
     flexDirection: "row",
@@ -127,10 +134,11 @@ const styles = StyleSheet.create({
   tile: {
     flex: 1,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,
-    padding: 14,
+    padding: 12,
   },
   tileHeader: {
     flexDirection: "row",
@@ -153,15 +161,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 2,
   },
-  countdown: {
-    color: colors.accent,
-    fontSize: 24,
+  tileTime: {
+    fontSize: 30,
     fontWeight: "900",
     fontVariant: ["tabular-nums"],
-  },
-  lockedValue: {
-    color: colors.danger,
-    fontSize: 24,
-    fontWeight: "900",
   },
 });

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { MonthlyWinners, PastSeason } from "../types";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
   },
   palmaresRow: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

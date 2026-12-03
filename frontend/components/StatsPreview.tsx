@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { SPORT_ICONS, SPORT_LABELS } from "../config/sports";
 import type { Token } from "../data/api";
 import { loadMyStats } from "../data/users";
@@ -104,6 +104,7 @@ export default function StatsPreview({ token, totalPoints, onOpenStats, onOpenVi
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 18,

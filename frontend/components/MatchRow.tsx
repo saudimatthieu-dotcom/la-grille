@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { BONUSES } from "../config/bonuses";
 import { SPORT_ICONS } from "../config/sports";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { Prediction, SportEvent } from "../types";
 import { eventTitle, formatDay, formatKickoffTime, formatResult } from "../utils/format";
 import TacticIcon from "./TacticIcon";
@@ -80,6 +80,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

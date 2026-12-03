@@ -4,7 +4,7 @@ import { useIsFocused } from "@react-navigation/native";
 import { useSelector } from "react-redux";
 
 import type { RootState } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { DEFAULT_SEASON_WEEKS, MAX_SEASON_WEEKS, MIN_SEASON_WEEKS } from "../config/vip";
 import type { SeasonInfo } from "../types";
 import { loadSeason, restartSeason } from "../data/leagues";
@@ -142,6 +142,7 @@ const styles = StyleSheet.create({
   },
   box: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.gold,
     borderWidth: 1.5,
     borderRadius: 16,

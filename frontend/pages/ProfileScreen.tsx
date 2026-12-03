@@ -7,7 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList, TabParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, titleFont } from "../config/theme";
 import Avatar from "../components/Avatar";
 import AvatarPicker from "../components/AvatarPicker";
 import BonusInventory from "../components/BonusInventory";
@@ -148,9 +148,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    color: colors.text,
-    fontSize: 26,
-    fontWeight: "900",
+    ...titleFont,
+    fontSize: 42,
   },
   identity: {
     alignItems: "center",

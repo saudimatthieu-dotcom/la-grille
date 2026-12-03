@@ -8,7 +8,7 @@ import { useSelector } from "react-redux";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList, TabParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow, titleFont } from "../config/theme";
 import ResultLeagueRow from "../components/ResultLeagueRow";
 import LastGridCarousel from "../components/LastGridCarousel";
 import StatsPreview from "../components/StatsPreview";
@@ -136,13 +136,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: "900",
+    ...titleFont,
+    fontSize: 42,
   },
   tabs: {
     flexDirection: "row",
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 24,
@@ -182,6 +182,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 18,

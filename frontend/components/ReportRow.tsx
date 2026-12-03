@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { Report } from "../data/useReports";
 
 // The reasons players can give, as the server keeps them
@@ -41,6 +41,7 @@ export default function ReportRow({ report, onHide, onDismiss }: Props) {
 const styles = StyleSheet.create({
   report: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

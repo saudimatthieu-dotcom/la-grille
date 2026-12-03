@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
+import { useFonts } from "expo-font";
 
 import { NavigationContainer, StackActions, createNavigationContainerRef } from "@react-navigation/native";
 import type { NavigatorScreenParams } from "@react-navigation/native";
@@ -216,6 +217,13 @@ function NotificationTapHandler({ isNavigationReady }: { isNavigationReady: bool
 export default function App() {
   // A notification can only open a screen once the navigator exists
   const [isNavigationReady, setIsNavigationReady] = useState(false);
+  // The font of the screen titles (see titleFont in config/theme)
+  const [areFontsLoaded, fontError] = useFonts({ MatchaStyle: require("./assets/fonts/MatchaStyle.ttf") });
+
+  // Waits for the font so the titles don't change shape on screen; if it fails, the app still opens
+  if (!areFontsLoaded && !fontError) {
+    return null;
+  }
 
   return (
     <Provider store={store}>

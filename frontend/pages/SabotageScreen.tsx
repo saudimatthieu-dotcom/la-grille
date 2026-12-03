@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import TacticIcon from "../components/TacticIcon";
 import { SPORT_ICONS } from "../config/sports";
 import type { SportEvent } from "../types";
@@ -133,6 +133,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

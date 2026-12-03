@@ -3,7 +3,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootStackParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { VIP_PERKS } from "../config/vip";
 import { useMe } from "../data/useMe";
 
@@ -82,6 +82,7 @@ const styles = StyleSheet.create({
   },
   status: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1.5,
     borderRadius: 14,
@@ -106,6 +107,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

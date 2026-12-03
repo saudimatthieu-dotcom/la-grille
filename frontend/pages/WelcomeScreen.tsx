@@ -1,15 +1,16 @@
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { RootStackParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, titleFont } from "../config/theme";
+import Mascot from "../components/Mascot";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Welcome">;
 
 export default function WelcomeScreen({ navigation }: Props) {
   return (
     <View style={styles.container}>
-      <Image source={require("../assets/logo.png")} style={styles.logo} resizeMode="contain" />
+      <Mascot pose="default" size={210} />
       <Text style={styles.title}>LA GRILLE</Text>
       <Text style={styles.subtitle}>Pronostique avec tes potes. Chambre-les quand tu gagnes.</Text>
 
@@ -31,16 +32,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-  logo: {
-    width: 180,
-    height: 212,
-    marginBottom: 16,
-  },
   title: {
-    color: colors.accent,
-    fontSize: 44,
-    fontWeight: "900",
-    letterSpacing: 2,
+    ...titleFont,
+    fontSize: 60,
   },
   subtitle: {
     color: colors.muted,

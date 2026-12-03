@@ -8,7 +8,7 @@ import { useSelector } from "react-redux";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList, TabParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow, titleFont } from "../config/theme";
 import { splitTacticText } from "../config/bonuses";
 import Avatar from "../components/Avatar";
 import ActionRequired from "../components/ActionRequired";
@@ -157,11 +157,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   logo: {
-    color: colors.accent,
-    fontSize: 22,
-    fontWeight: "900",
-    letterSpacing: 1,
-    marginBottom: 8,
+    ...titleFont,
+    fontSize: 36,
+    marginBottom: 4,
   },
   titleRow: {
     flexDirection: "row",
@@ -213,6 +211,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,
@@ -229,6 +228,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

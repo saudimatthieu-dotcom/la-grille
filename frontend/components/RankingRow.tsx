@@ -1,7 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import Avatar from "./Avatar";
 import TacticIcon from "./TacticIcon";
 
@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

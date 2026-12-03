@@ -2,7 +2,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { GRID_TYPES } from "../config/gridTypes";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { ordinal } from "../utils/format";
 import ProgressBar from "./ProgressBar";
 
@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { formatWeek } from "../utils/format";
 
 const WEEK_LABELS = ["Cette semaine", "Semaine prochaine", "Dans 2 semaines", "Dans 3 semaines"];
@@ -44,6 +44,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: colors.card,
+    ...tileShadow,
     borderRadius: 14,
     padding: 10,
     marginBottom: 12,

@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 
 import type { RootState } from "../App";
 import { NOTIFICATIONS } from "../config/notifications";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { saveNotifications } from "../data/users";
 import type { NotificationKind, NotificationSettings } from "../types";
 
@@ -93,6 +93,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,

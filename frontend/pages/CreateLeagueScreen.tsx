@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { GRID_TYPES } from "../config/gridTypes";
 import { DEFAULT_SEASON_WEEKS, FREE_LEAGUE_MAX_MEMBERS, MAX_SEASON_WEEKS, MIN_SEASON_WEEKS } from "../config/vip";
 import { useMe } from "../data/useMe";
@@ -202,6 +202,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1.5,
     borderRadius: 14,

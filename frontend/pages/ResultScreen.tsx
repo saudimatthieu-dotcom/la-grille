@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow, titleFont } from "../config/theme";
 import ResultCard, { type ResultItem } from "../components/ResultCard";
 import { formatWeek, ordinal } from "../utils/format";
 import { loadResults } from "../data/predictions";
@@ -129,9 +129,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    color: colors.text,
-    fontSize: 24,
-    fontWeight: "900",
+    ...titleFont,
+    fontSize: 34,
   },
   subtitle: {
     color: colors.muted,
@@ -144,6 +143,7 @@ const styles = StyleSheet.create({
   },
   summary: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.accent,
     borderWidth: 1.5,
     borderRadius: 16,

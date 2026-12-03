@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import type { TacticKind } from "../config/bonuses";
 import { SPORT_ICONS } from "../config/sports";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { Bonus, PredictionPayload, SportEvent } from "../types";
 import { eventTitle, formatDate, formatDay, formatPayload, formatResult, isTimeUnknown } from "../utils/format";
 import TacticIcon from "./TacticIcon";
@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

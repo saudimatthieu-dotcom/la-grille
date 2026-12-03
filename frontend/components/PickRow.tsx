@@ -2,7 +2,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { SPORT_ICONS } from "../config/sports";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { PickEvent } from "../types";
 import { eventTitle, formatDay, formatKickoffTime } from "../utils/format";
 
@@ -43,6 +43,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

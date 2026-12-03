@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState } from "../App";
-import { colors } from "../config/theme";
+import { colors, titleFont } from "../config/theme";
 import WeekGrid from "../components/WeekGrid";
 import AdBanner from "../components/AdBanner";
 import Mascot from "../components/Mascot";
@@ -98,9 +98,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
+    ...titleFont,
     flexShrink: 1,
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: "900",
+    fontSize: 40,
   },
 });

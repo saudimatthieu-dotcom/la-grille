@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View, type ScrollViewIn
 import { Ionicons } from "@expo/vector-icons";
 
 import { GRID_TYPES } from "../config/gridTypes";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { MyLeague } from "./HomeLeagueCard";
 
 type Props = {
@@ -90,6 +90,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 26,

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { LastGrid } from "../data/useLastGrid";
 import ProgressRing from "./ProgressRing";
 
@@ -48,6 +48,7 @@ export default function LastGridCard({ lastGrid, leagueName, onOpen }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 18,

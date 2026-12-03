@@ -6,7 +6,7 @@ import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { LeagueTab } from "../types";
 import { ordinal } from "../utils/format";
 import { loadRanking } from "../data/leagues";
@@ -130,6 +130,7 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: "row",
     backgroundColor: colors.card,
+    ...tileShadow,
     borderRadius: 12,
     padding: 4,
   },

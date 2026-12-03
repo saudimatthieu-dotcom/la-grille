@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import { SPORT_ICONS, SPORT_LABELS } from "../config/sports";
 import ProgressBar from "../components/ProgressBar";
 import TacticIcon from "../components/TacticIcon";
@@ -175,6 +175,7 @@ const styles = StyleSheet.create({
   },
   vipBox: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.gold,
     borderWidth: 1.5,
     borderRadius: 16,
@@ -211,6 +212,7 @@ const styles = StyleSheet.create({
   summary: {
     flexDirection: "row",
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.accent,
     borderWidth: 1.5,
     borderRadius: 16,
@@ -245,6 +247,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

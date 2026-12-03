@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 
 // A player found by the admin search
 export type Player = {
@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
   },
   player: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

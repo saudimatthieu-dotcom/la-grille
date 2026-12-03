@@ -6,7 +6,7 @@ import type { RootState } from "../App";
 import { BONUSES } from "../config/bonuses";
 import TacticIcon from "./TacticIcon";
 import RewardedDoubleur from "./RewardedDoubleur";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { BonusKind } from "../types";
 import { maxPoints } from "../utils/format";
 import { loadBonuses } from "../data/tactics";
@@ -160,6 +160,7 @@ const styles = StyleSheet.create({
   },
   list: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,

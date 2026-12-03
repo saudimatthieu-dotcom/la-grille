@@ -6,7 +6,7 @@ import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList } from "../App";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import Palmares from "./Palmares";
 import RankingRow, { type RankingRowData } from "./RankingRow";
 import { formatWeek } from "../utils/format";
@@ -171,6 +171,7 @@ const styles = StyleSheet.create({
   toggle: {
     flexDirection: "row",
     backgroundColor: colors.card,
+    ...tileShadow,
     borderRadius: 12,
     padding: 4,
     marginBottom: 20,

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import type { SportEvent } from "../types";
 import { formatDay } from "../utils/format";
 
@@ -83,6 +83,7 @@ export default function ResultEntry({ race, onSave }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
+    ...tileShadow,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 14,
