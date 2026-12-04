@@ -28,7 +28,14 @@ type ChoiceProps = {
 function ChoiceButton({ label, selected, onPress }: ChoiceProps) {
   return (
     <TouchableOpacity style={[styles.choice, selected && styles.choiceSelected]} onPress={onPress}>
-      <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{label}</Text>
+      {/* Long team names: three lines at most, and the text shrinks if needed */}
+      <Text
+        style={[styles.choiceText, selected && styles.choiceTextSelected]}
+        numberOfLines={3}
+        adjustsFontSizeToFit
+      >
+        {label}
+      </Text>
     </TouchableOpacity>
   );
 }
@@ -205,7 +212,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: 14,
     paddingVertical: 18,
+    paddingHorizontal: 6,
     alignItems: "center",
+    justifyContent: "center",
     backgroundColor: colors.card,
     ...tileShadow,
   },
@@ -214,8 +223,9 @@ const styles = StyleSheet.create({
   },
   choiceText: {
     color: colors.muted,
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: "800",
+    textAlign: "center",
   },
   choiceTextSelected: {
     color: colors.accent,
