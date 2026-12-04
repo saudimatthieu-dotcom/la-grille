@@ -35,12 +35,12 @@ export default function LastGridCard({ lastGrid, leagueName, onOpen }: Props) {
           <Text style={styles.pointsValue}>+{lastGrid.points} pts</Text>
           <Text style={styles.muted}>obtenus</Text>
         </View>
-
-        <TouchableOpacity style={styles.button} onPress={onOpen} activeOpacity={0.8}>
-          <Text style={styles.buttonText}>Voir ma grille</Text>
-          <Ionicons name="chevron-forward" size={16} color={colors.accent} />
-        </TouchableOpacity>
       </View>
+
+      <TouchableOpacity style={styles.button} onPress={onOpen} activeOpacity={0.8}>
+        <Text style={styles.buttonText}>Voir ma grille</Text>
+        <Ionicons name="chevron-forward" size={16} color={colors.accent} />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -102,6 +102,8 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    marginTop: 14,
     gap: 2,
     borderColor: colors.accent,
     borderWidth: 1.5,
