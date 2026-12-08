@@ -81,7 +81,9 @@ export default function StatsPreview({ token, totalPoints, onOpenStats, onOpenVi
           <View key={index} style={styles.tile}>
             <View style={styles.tileTop}>
               <Ionicons name={tile.icon} size={20} color={colors.accent} />
-              <Text style={styles.tileValue}>{tile.value}</Text>
+              <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
+                {tile.value}
+              </Text>
             </View>
             <Text style={styles.tileLabel} numberOfLines={2}>
               {tile.label}
@@ -159,11 +161,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   tileTop: {
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
   tileValue: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 18,
     fontWeight: "900",

@@ -31,9 +31,9 @@ const leagueSchema = new mongoose.Schema({
   members: [memberSchema],
   isPublic: { type: Boolean, default: false },
   // Private leagues play seasons: seasonWeeks weeks from seasonStartsAt (a Monday), then the ranking goes back to 0
-  // (see modules/seasons.ts) — 10 weeks, a VIP creator chooses 4 to 30. The public league never resets
+  // (see modules/seasons.ts) — 6 weeks, a VIP creator chooses 4 to 30. The public league never resets
   seasonNumber: { type: Number, default: 1 },
-  seasonWeeks: { type: Number, default: 10 },
+  seasonWeeks: { type: Number, default: 6 },
   seasonStartsAt: { type: Date, default: null },
   // "finished": podium saved, points at 0, predictions paused until the creator starts the next season
   seasonStatus: { type: String, enum: ["running", "finished"], default: "running" },

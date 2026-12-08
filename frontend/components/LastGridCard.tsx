@@ -17,9 +17,11 @@ export default function LastGridCard({ lastGrid, leagueName, onOpen }: Props) {
     <View style={styles.card}>
       <View style={styles.header}>
         <MaterialCommunityIcons name="flag-checkered" size={28} color={colors.accent} />
-        <Text style={styles.title}>Ma dernière grille corrigée</Text>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+          Ma dernière grille corrigée
+        </Text>
       </View>
-      <Text style={styles.where}>
+      <Text style={styles.where} numberOfLines={1}>
         {leagueName} · Semaine {lastGrid.week}
       </Text>
 
@@ -32,7 +34,10 @@ export default function LastGridCard({ lastGrid, leagueName, onOpen }: Props) {
         <View style={styles.divider} />
 
         <View style={styles.points}>
-          <Text style={styles.pointsValue}>+{lastGrid.points} pts</Text>
+          {/* Always one line: a big score shrinks instead of breaking into "+12" / "pts" */}
+          <Text style={styles.pointsValue} numberOfLines={1} adjustsFontSizeToFit>
+            +{lastGrid.points} pts
+          </Text>
           <Text style={styles.muted}>obtenus</Text>
         </View>
       </View>
@@ -61,6 +66,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 18,
     fontWeight: "900",

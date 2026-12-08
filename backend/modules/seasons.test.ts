@@ -33,9 +33,9 @@ describe("seasonWeekIndex", () => {
 });
 
 describe("seasonLength", () => {
-  it("gives 10 weeks to everyone who isn't VIP, whatever they ask", () => {
-    expect(seasonLength(20, false)).toBe(10);
-    expect(seasonLength(undefined, true)).toBe(10);
+  it("gives 6 weeks to everyone who isn't VIP, whatever they ask", () => {
+    expect(seasonLength(20, false)).toBe(6);
+    expect(seasonLength(undefined, true)).toBe(6);
   });
 
   it("lets a VIP choose 4 to 30 weeks", () => {

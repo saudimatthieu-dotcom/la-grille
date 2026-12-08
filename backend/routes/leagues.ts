@@ -50,7 +50,7 @@ router.post("/", (req, res) => {
       return;
     }
 
-    // 10 weeks — a VIP creator chooses 4 to 30
+    // 6 weeks — a VIP creator chooses 4 to 30
     const seasonWeeks = seasonLength(req.body.seasonWeeks, isVip(user));
 
     if (seasonWeeks === null) {

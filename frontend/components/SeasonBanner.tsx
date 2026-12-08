@@ -52,7 +52,7 @@ export default function SeasonBanner({ leagueId, onRestart }: Props) {
   const handleRestart = () => {
     setError("");
 
-    // Only a VIP creator's length is used: the server gives 10 weeks to the others
+    // Only a VIP creator's length is used: the server gives 6 weeks to the others
       restartSeason(leagueId, { token, seasonWeeks: season?.canChooseLength ? Number(weeks) : undefined })
       .then((data) => {
         if (data.result) {

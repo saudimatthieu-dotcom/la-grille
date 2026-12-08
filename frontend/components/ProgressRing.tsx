@@ -34,7 +34,7 @@ export default function ProgressRing({ value, max, size = 92 }: Props) {
         />
       </Svg>
       <View style={styles.center}>
-        <Text style={styles.value}>
+        <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
           {value} / {max}
         </Text>
       </View>
@@ -43,10 +43,12 @@ export default function ProgressRing({ value, max, size = 92 }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // Padding: "10 / 12" shrinks to fit inside the ring instead of running over it
   center: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 14,
   },
   value: {
     color: colors.text,

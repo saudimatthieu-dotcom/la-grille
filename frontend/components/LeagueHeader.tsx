@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSelector } from "react-redux";
@@ -32,6 +32,8 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
 
   const [stats, setStats] = useState<{ rank: number; total: number; weekPoints: number } | null>(null);
   const [isPublic, setIsPublic] = useState(false);
+  // The code friends type to join (null for the public league)
+  const [code, setCode] = useState<string | null>(null);
 
   useEffect(() => {
     loadRanking(leagueId, token, "season")
@@ -40,6 +42,7 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
           return;
         }
         setIsPublic(data.isPublic);
+        setCode(data.code ?? null);
         const me = data.ranking.find((row: { username: string }) => row.username === username);
         if (me) {
           setStats({ rank: me.rank, total: data.ranking.length, weekPoints: me.weekPoints });
@@ -47,6 +50,13 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
       })
       .catch(() => {});
   }, [leagueId, token, username]);
+
+  // The phone's share menu (WhatsApp, SMS…) with the invitation ready to send
+  const shareCode = () => {
+    Share.share({
+      message: `Rejoins ma ligue « ${leagueName} » sur La Grille ! Dans l'appli : + → Rejoins une ligue avec un code → ${code}`,
+    }).catch(() => {});
+  };
 
   // The public league has no chat: only Grille and Classement
   const tabs = TABS.filter((tab) => !(isPublic && tab.name === "chat")).map((tab) => {
@@ -82,10 +92,28 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
         </View>
         {stats && stats.weekPoints > 0 && (
           <View style={styles.weekBadge}>
-            <Text style={styles.weekText}>+{stats.weekPoints} cette semaine</Text>
+            <Text style={styles.weekText} numberOfLines={1}>
+              +{stats.weekPoints} cette semaine
+            </Text>
           </View>
         )}
       </View>
+
+      {code && (
+        <View style={styles.codeRow}>
+          <View style={styles.codeBody}>
+            <Text style={styles.codeLabel}>Code de la ligue</Text>
+            {/* selectable: a long press copies it */}
+            <Text style={styles.code} selectable>
+              {code}
+            </Text>
+          </View>
+          <TouchableOpacity style={styles.shareButton} onPress={shareCode} activeOpacity={0.8}>
+            <Ionicons name="share-social-outline" size={18} color={colors.bg} />
+            <Text style={styles.shareText}>Partager</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View style={styles.tabs}>{tabs}</View>
     </View>
@@ -125,6 +153,47 @@ const styles = StyleSheet.create({
   weekText: {
     color: colors.accent,
     fontSize: 12,
+    fontWeight: "800",
+  },
+  codeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.card,
+    ...tileShadow,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  codeBody: {
+    flex: 1,
+  },
+  codeLabel: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  code: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: "900",
+    letterSpacing: 3,
+    fontVariant: ["tabular-nums"],
+  },
+  shareButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.accent,
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  shareText: {
+    color: colors.bg,
+    fontSize: 14,
     fontWeight: "800",
   },
   tabs: {

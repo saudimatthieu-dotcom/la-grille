@@ -23,7 +23,7 @@ export default function CreateLeagueScreen({ navigation }: Props) {
   const [gridType, setGridType] = useState("officielle");
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
-  // Season length in weeks: only a VIP creator changes it (the server gives 10 to the others)
+  // Season length in weeks: only a VIP creator changes it (the server gives 6 to the others)
   const [seasonWeeks, setSeasonWeeks] = useState(String(DEFAULT_SEASON_WEEKS));
 
   const handleCreate = () => {
@@ -32,7 +32,8 @@ export default function CreateLeagueScreen({ navigation }: Props) {
     createLeague({ token, name, gridType, seasonWeeks: isVip ? Number(seasonWeeks) : undefined })
       .then((data) => {
         if (data.result) {
-          navigation.goBack();
+          // Opens the new league: its code is at the top, ready to share with my friends
+          navigation.replace("League", { leagueId: data.league._id, leagueName: data.league.name });
         } else {
           setError(data.error);
         }

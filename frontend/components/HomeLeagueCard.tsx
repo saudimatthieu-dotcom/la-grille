@@ -39,11 +39,13 @@ export default function HomeLeagueCard({ league, onPress }: Props) {
 
       <View style={styles.cardBody}>
         <View style={styles.cardTitleRow}>
-          <Text style={styles.cardTitle}>{league.name}</Text>
+          <Text style={styles.cardTitle} numberOfLines={1}>
+            {league.name}
+          </Text>
           <View style={[styles.dot, { backgroundColor: isComplete ? colors.accent : colors.danger }]} />
         </View>
         <Text style={styles.cardType}>Grille {gridType?.label.toLowerCase()}</Text>
-        <Text style={styles.cardInfo}>
+        <Text style={styles.cardInfo} numberOfLines={1} adjustsFontSizeToFit>
           {league.myRank === 1 && league.myPoints > 0 ? "👑 " : ""}
           {ordinal(league.myRank)} / {league.members.length} · {league.myPoints} pts
         </Text>
@@ -73,7 +75,9 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
   },
+  // flexShrink: a long name ends with "…" instead of pushing the dot out
   cardTitle: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 16,
     fontWeight: "800",
@@ -94,6 +98,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
   dot: {
     width: 10,

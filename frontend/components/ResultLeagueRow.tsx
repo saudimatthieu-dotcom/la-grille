@@ -36,7 +36,7 @@ export default function ResultLeagueRow({ league, onPress }: Props) {
 
       <View style={styles.divider} />
 
-      <Text style={styles.rank}>
+      <Text style={styles.rank} numberOfLines={1} adjustsFontSizeToFit>
         {ordinal(league.myRank)} / {league.members.length}
       </Text>
 
@@ -93,8 +93,10 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     backgroundColor: colors.border,
   },
+  // Up to "100e / 120" on one line; beyond that the text shrinks
   rank: {
     minWidth: 58,
+    maxWidth: 96,
     textAlign: "center",
     color: colors.text,
     fontSize: 18,

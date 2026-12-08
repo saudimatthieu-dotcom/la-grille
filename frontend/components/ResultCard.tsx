@@ -68,7 +68,7 @@ export default function ResultCard({ item }: { item: ResultItem }) {
           ))}
         </View>
         <View style={styles.pointsBadge}>
-          <Text style={styles.pointsText}>{item.points != null ? `+${item.points} pts` : "—"}</Text>
+          <Text style={styles.pointsText} numberOfLines={1}>{item.points != null ? `+${item.points} pts` : "—"}</Text>
         </View>
       </View>
     </View>

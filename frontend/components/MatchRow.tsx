@@ -38,7 +38,7 @@ export default function MatchRow({ event, prediction, now, seasonOver, onPress }
     status = (
       <View style={styles.resultBox}>
         <Text style={styles.resultText}>{formatResult(event)}</Text>
-        <Text style={styles.points}>{prediction?.points != null ? `+${prediction.points} pts` : "—"}</Text>
+        <Text style={styles.points} numberOfLines={1} adjustsFontSizeToFit>{prediction?.points != null ? `+${prediction.points} pts` : "—"}</Text>
       </View>
     );
   } else if (isLocked) {

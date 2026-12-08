@@ -7,8 +7,8 @@ import { getMonday } from "./getWeek";
 import { getSeasonPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
 
-// The client's rule: a private league's season lasts 10 weeks — a VIP creator chooses between 4 and 30
-export const DEFAULT_SEASON_WEEKS = 10;
+// The client's rule: a private league's season lasts 6 weeks — a VIP creator chooses between 4 and 30
+export const DEFAULT_SEASON_WEEKS = 6;
 export const MIN_SEASON_WEEKS = 4;
 export const MAX_SEASON_WEEKS = 30;
 

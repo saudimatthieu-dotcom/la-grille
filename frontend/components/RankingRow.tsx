@@ -45,7 +45,9 @@ export default function RankingRow({ row, isMe, showWeekPoints, onSabotage }: Pr
       </View>
 
       <View style={styles.pointsBox}>
-        <Text style={styles.points}>{row.points} pts</Text>
+        <Text style={styles.points} numberOfLines={1}>
+          {row.points} pts
+        </Text>
         {showWeekPoints && row.weekPoints > 0 && <Text style={styles.delta}>+{row.weekPoints}</Text>}
       </View>
 
