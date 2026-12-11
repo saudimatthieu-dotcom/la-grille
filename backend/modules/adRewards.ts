@@ -57,6 +57,10 @@ export async function grantAdReward(userId: string, leagueId: string, transactio
 
   const state = seasonState(league);
 
+  if (state === "waiting") {
+    return "The league hasn't started yet";
+  }
+
   if (state === "ending" || state === "finished") {
     return "The season is over";
   }

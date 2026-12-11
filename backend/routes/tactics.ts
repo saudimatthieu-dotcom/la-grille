@@ -90,6 +90,10 @@ function checkSaboteur(leagueId: string, userId: mongoose.Types.ObjectId, target
       return { error: "No sabotage in the public league" };
     }
 
+    if (seasonState(league) === "waiting") {
+      return { error: "The league hasn't started yet" };
+    }
+
     if (seasonState(league) !== "running") {
       return { error: "The season is over" };
     }

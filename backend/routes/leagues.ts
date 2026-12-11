@@ -4,15 +4,16 @@ import uid2 from "uid2";
 import Event from "../models/events";
 import Grid from "../models/grids";
 import League from "../models/leagues";
+import Message from "../models/messages";
 import Prediction from "../models/predictions";
 import User from "../models/users";
 import { checkBody } from "../modules/checkBody";
 import { findBannedWord } from "../modules/moderation";
 import { PRIVATE_CATEGORIES } from "../config/bannedWords";
-import { getMonday, getSeason, getWeek } from "../modules/getWeek";
+import { firstGridMonday, getSeason, getWeek, isGridOpen } from "../modules/getWeek";
 import { leagueEvents } from "../modules/selections";
 import { FREE_LEAGUE_MAX_MEMBERS, isVip } from "../modules/vip";
-import { MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength } from "../modules/seasons";
+import { MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength, seasonState, warmUpText } from "../modules/seasons";
 import { getWeekPoints } from "../modules/leaguePoints";
 import { rankChange } from "../modules/ranking";
 
@@ -64,13 +65,16 @@ router.post("/", (req, res) => {
       gridType: req.body.gridType,
       owner: user._id,
       members: [{ user: user._id }],
-      // The first season starts this week
+      // The first season starts with the next grid: this week's if created on a Monday, otherwise next week's
       seasonWeeks,
-      seasonStartsAt: getMonday(new Date()),
+      seasonStartsAt: firstGridMonday(new Date()),
     });
 
     newLeague.save().then((newDoc) => {
-      res.json({ result: true, league: newDoc });
+      // The chat opens on the warm-up message, until the first grid
+      new Message({ league: newDoc._id, type: "system", text: warmUpText(newDoc.seasonStartsAt as Date) })
+        .save()
+        .then(() => res.json({ result: true, league: newDoc }));
     });
   });
 });
@@ -130,9 +134,13 @@ router.get("/user/:token", (req, res) => {
     }
 
     League.find({ "members.user": user._id }).then((leagues) => {
+      const now = new Date();
+      // Monday, or a league that hasn't started: no grid to show yet, so no "0 / 8" either
+      const canSeeGrid = (league: (typeof leagues)[number]) => isGridOpen(now) && seasonState(league, now) !== "waiting";
+
       // This week's grid (read only: it is created when a player opens it), with each event's sport and
       // competition: a league only counts the matches of its grid type
-      Grid.findOne({ season: getSeason(new Date()), week: getWeek(new Date()) })
+      Grid.findOne({ season: getSeason(now), week: getWeek(now) })
         .populate<{ events: InstanceType<typeof Event>[] }>("events", "sport competition")
         .then((grid) => {
         Promise.all([
@@ -146,7 +154,9 @@ router.get("/user/:token", (req, res) => {
           ),
           Promise.all(leagues.map((league) => getWeekPoints(league))),
           // The matches each league plays this week: picked by hand, or the ones of its type
-          Promise.all(leagues.map((league) => (grid ? leagueEvents(league, grid) : Promise.resolve(null)))),
+          Promise.all(
+            leagues.map((league) => (grid && canSeeGrid(league) ? leagueEvents(league, grid) : Promise.resolve(null)))
+          ),
         ]).then(([filledByLeague, weekPointsByLeague, eventsByLeague]) => {
           // Adds my rank, my points and my progress to each league (home screen + Mes Ligues)
           const myLeagues = leagues.map((league, index) => {
@@ -168,6 +178,8 @@ router.get("/user/:token", (req, res) => {
               myWeekPoints: weekPointsByLeague[index][String(user._id)] ?? 0,
               filled: filledByLeague[index],
               total: eventsByLeague[index]?.length ?? null,
+              // false: Monday, or the league waits for its first grid — nothing to complete yet
+              gridOpen: canSeeGrid(league),
             };
           });
 

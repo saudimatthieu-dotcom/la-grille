@@ -88,8 +88,11 @@ export type SeasonInfo = {
   weeks: number;
   weekIndex: number;
   endsAt: string | null;
-  // running: predictions open — ending: last matches being scored — finished: waiting for the creator
-  state: "running" | "ending" | "finished";
+  // When the season's first grid comes out (a Tuesday 00:00)
+  firstGridAt: string | null;
+  // waiting: the players warm up until the first grid — running: predictions open —
+  // ending: last matches being scored — finished: waiting for the creator
+  state: "waiting" | "running" | "ending" | "finished";
   isOwner: boolean;
   canChooseLength: boolean;
   lastPodium: PodiumRow[];

@@ -64,8 +64,11 @@ export default function HomeScreen({ navigation }: Props) {
       .catch(() => {});
   }, [isFocused, user.token]);
 
-  // A grid is "to complete" while I haven't predicted every match (or haven't opened it yet)
-  const toComplete = leagues.filter((league) => league.total === null || league.filled < league.total).length;
+  // A grid is "to complete" while I haven't predicted every match (or haven't opened it yet) —
+  // not on Monday, nor in a league waiting for its first grid: there is nothing to predict there
+  const toComplete = leagues.filter(
+    (league) => league.gridOpen !== false && (league.total === null || league.filled < league.total)
+  ).length;
 
   const leagueCards = leagues.map((league) => (
     <HomeLeagueCard

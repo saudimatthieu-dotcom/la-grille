@@ -3,7 +3,7 @@ import League from "../models/leagues";
 import Message from "../models/messages";
 import Prediction from "../models/predictions";
 import User from "../models/users";
-import { getMonday } from "./getWeek";
+import { getMonday, gridOpensAt } from "./getWeek";
 import { getSeasonPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
 
@@ -35,6 +35,7 @@ export function seasonEndsAt(league: SeasonLeague) {
   return end;
 }
 
+// "waiting": created after this week's grid came out, the season starts next Monday (the players warm up) —
 // "running": predictions open — "ending": the weeks are over, the last matches are being scored —
 // "finished": podium saved, waiting for the creator. null: the public league, which has no season
 export function seasonState(league: SeasonLeague, now = new Date()) {
@@ -44,6 +45,10 @@ export function seasonState(league: SeasonLeague, now = new Date()) {
 
   if (league.seasonStatus === "finished") {
     return "finished";
+  }
+
+  if (league.seasonStartsAt && now < league.seasonStartsAt) {
+    return "waiting";
   }
 
   const end = seasonEndsAt(league);
@@ -61,7 +66,7 @@ export function seasonWeekIndex(league: SeasonLeague, now = new Date()) {
   return Math.min(Math.max(index, 1), weeks);
 }
 
-// The length a creator asked for: theirs if VIP and between 4 and 30, otherwise the default 10 — null: not a number
+// The length a creator asked for: theirs if VIP and between 4 and 30, otherwise the default 6 — null: not a number
 export function seasonLength(requested: unknown, isVipCreator: boolean) {
   if (requested === undefined || requested === null || requested === "" || !isVipCreator) {
     return DEFAULT_SEASON_WEEKS;
@@ -71,7 +76,17 @@ export function seasonLength(requested: unknown, isVipCreator: boolean) {
   return Number.isInteger(weeks) && weeks >= MIN_SEASON_WEEKS && weeks <= MAX_SEASON_WEEKS ? weeks : null;
 }
 
-// "🏆 Fin de la saison 2 ! 🥇 Thomas 54 pts · 🥈 Paul 40 pts · 🥉 Léa 31 pts"
+// "mardi 15 décembre": the day a season's first grid comes out
+export function firstGridDay(seasonStartsAt: Date) {
+  return gridOpensAt(seasonStartsAt).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+// The chat's first message, while the players wait for their first grid
+export function warmUpText(seasonStartsAt: Date) {
+  return `⏳ Les joueurs finissent de s'échauffer… Première grille ${firstGridDay(seasonStartsAt)} !`;
+}
+
+// "🏆 Fin de la saison 2 !🥇 Thomas 54 pts · 🥈 Paul 40 pts · 🥉 Léa 31 pts"
 export function formatPodium(number: number, podium: { username: string; points: number; rank: number }[]) {
   const medals = ["🥇", "🥈", "🥉"];
   const lines = podium.map((row) => `${medals[row.rank - 1] ?? ""} ${row.username} ${row.points} pts`);

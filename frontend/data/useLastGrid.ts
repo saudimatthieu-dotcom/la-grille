@@ -14,12 +14,13 @@ export type LastGrid = {
   points: number;
 };
 
-// My last corrected grid in one league (the week before this one) and how it went — null while there is none
-export function useLastGrid(token: Token, leagueId?: string) {
+// My last corrected grid in one league (the week before this one) and how it went — null while there is none.
+// enabled false: not needed (yet), no request
+export function useLastGrid(token: Token, leagueId?: string, enabled = true) {
   const [lastGrid, setLastGrid] = useState<LastGrid | null>(null);
 
   useEffect(() => {
-    if (!leagueId) {
+    if (!leagueId || !enabled) {
       return;
     }
 
@@ -49,7 +50,7 @@ export function useLastGrid(token: Token, leagueId?: string) {
         });
       })
       .catch(() => {});
-  }, [token, leagueId]);
+  }, [token, leagueId, enabled]);
 
   return lastGrid;
 }

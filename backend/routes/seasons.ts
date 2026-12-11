@@ -5,7 +5,7 @@ import League from "../models/leagues";
 import Message from "../models/messages";
 import User from "../models/users";
 import { checkBody } from "../modules/checkBody";
-import { getMonday } from "../modules/getWeek";
+import { firstGridMonday, gridOpensAt } from "../modules/getWeek";
 import { isVip } from "../modules/vip";
 import { findPlayerLeague } from "../modules/publicLeague";
 import {
@@ -15,6 +15,7 @@ import {
   seasonLength,
   seasonState,
   seasonWeekIndex,
+  warmUpText,
 } from "../modules/seasons";
 
 // The season of a private league: its banner, and starting the next one — mounted on /leagues (app.ts)
@@ -30,6 +31,8 @@ function seasonInfo(league: InstanceType<typeof League>, user: InstanceType<type
     weeks: league.seasonWeeks,
     weekIndex: seasonWeekIndex(league),
     endsAt: seasonEndsAt(league),
+    // "waiting" leagues: when their first grid comes out (a Tuesday 00:00)
+    firstGridAt: league.seasonStartsAt ? gridOpensAt(league.seasonStartsAt) : null,
     state: seasonState(league),
     isOwner,
     // A VIP creator chooses the next season's length
@@ -98,10 +101,11 @@ router.post("/:leagueId/restart", (req, res) => {
         return;
       }
 
-      // Starts this week: everyone at 0 (the points were reset when the last season closed)
+      // Starts with the next grid (this week's on a Monday, otherwise next week's): everyone at 0
+      // (the points were reset when the last season closed)
       league.seasonNumber = (league.seasonNumber ?? 1) + 1;
       league.seasonWeeks = seasonWeeks;
-      league.seasonStartsAt = getMonday(new Date());
+      league.seasonStartsAt = firstGridMonday(new Date());
       league.seasonStatus = "running";
 
       const endsAt = seasonEndsAt(league) as Date;
@@ -113,7 +117,12 @@ router.post("/:leagueId/restart", (req, res) => {
           type: "system",
           text: `🔄 La saison ${savedLeague.seasonNumber} est lancée : ${seasonWeeks} semaines, jusqu'au ${lastDay}. Tout le monde repart de 0 !`,
           meta: { kind: "season", number: savedLeague.seasonNumber },
-        }).save();
+        })
+          .save()
+          // Then the warm-up message, with the day of the first grid
+          .then(() =>
+            new Message({ league: savedLeague._id, type: "system", text: warmUpText(savedLeague.seasonStartsAt as Date) }).save()
+          );
 
         res.json({ result: true, season: seasonInfo(savedLeague, user) });
       });

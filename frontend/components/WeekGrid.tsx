@@ -7,13 +7,16 @@ import { Ionicons } from "@expo/vector-icons";
 
 import type { RootState, RootStackParamList } from "../App";
 import { OVER_UNDER_SPORTS, PODIUM_SPORTS } from "../config/sports";
-import { colors } from "../config/theme";
+import { colors, tileShadow } from "../config/theme";
 import Countdown from "./Countdown";
+import LastGridCard from "./LastGridCard";
+import Mascot from "./Mascot";
 import MatchRow from "./MatchRow";
 import ProgressBar from "./ProgressBar";
-import SeasonBanner from "./SeasonBanner";
+import SeasonBanner, { formatGridDay } from "./SeasonBanner";
 import type { Prediction, SportEvent } from "../types";
 import { loadCurrentGrid, loadGridPredictions } from "../data/predictions";
+import { useLastGrid } from "../data/useLastGrid";
 
 type Props = {
   // Opened from a league: the results then show my rank in it
@@ -38,6 +41,12 @@ export default function WeekGrid({ leagueId, leagueName }: Props) {
   const [seasonOver, setSeasonOver] = useState(false);
   // +1 when the creator starts the next season: loads the grid again
   const [reload, setReload] = useState(0);
+  // No grid to show yet — Monday (results day) or a new league warming up: when the next one comes out
+  const [opensAt, setOpensAt] = useState("");
+  const [isWaiting, setIsWaiting] = useState(false);
+
+  // While the grid is closed: my last corrected grid, to look at in the meantime
+  const lastGrid = useLastGrid(token, leagueId, opensAt !== "");
 
   const isFocused = useIsFocused();
 
@@ -51,6 +60,14 @@ export default function WeekGrid({ leagueId, leagueName }: Props) {
     loadCurrentGrid(token, leagueId)
       .then((data) => {
         setCanPick(Boolean(data.canPick));
+        setOpensAt(data.opensAt ?? "");
+        setIsWaiting(Boolean(data.waiting));
+
+        // Not an error: the grid simply isn't out yet
+        if (data.opensAt) {
+          setError("");
+          return;
+        }
 
         if (!data.result) {
           setError(data.error);
@@ -72,6 +89,16 @@ export default function WeekGrid({ leagueId, leagueName }: Props) {
       })
       .catch(() => setError("Impossible de contacter le serveur"));
   }, [isFocused, token, leagueId, reload]);
+
+  // The grid comes out while the screen is open (Tuesday 00:00): load it right away
+  useEffect(() => {
+    if (opensAt === "") {
+      return;
+    }
+
+    const timeout = setTimeout(() => setReload((count) => count + 1), new Date(opensAt).getTime() - Date.now() + 1000);
+    return () => clearTimeout(timeout);
+  }, [opensAt]);
 
   const weekPoints = predictions.reduce((total, prediction) => total + (prediction.points ?? 0), 0);
   const hasResults = events.some((event) => event.status === "finished");
@@ -107,6 +134,46 @@ export default function WeekGrid({ leagueId, leagueName }: Props) {
     );
   });
 
+  const pickButton = canPick && leagueId && (
+    <TouchableOpacity style={styles.pickButton} onPress={() => navigation.navigate("Picks", { leagueId, leagueName })}>
+      <Ionicons name="options-outline" size={18} color={colors.gold} />
+      <Text style={styles.pickButtonText}>CHOISIR LES MATCHS</Text>
+    </TouchableOpacity>
+  );
+
+  // No grid yet: Monday is results day (the grid comes out on Tuesday 00:00), and a new league waits for its first one
+  if (opensAt !== "") {
+    return (
+      <>
+        {leagueId && <SeasonBanner leagueId={leagueId} onRestart={() => setReload(reload + 1)} />}
+
+        <View style={styles.waitBox}>
+          <Mascot pose="default" size={120} />
+          <Text style={styles.waitTitle}>
+            {isWaiting ? "Les joueurs finissent de s'échauffer…" : "C'est le jour des résultats !"}
+          </Text>
+          <Text style={styles.waitText}>
+            {isWaiting
+              ? `La première grille de la ligue sort le ${formatGridDay(opensAt)} à 0 h.`
+              : "La nouvelle grille sort cette nuit, à minuit."}
+          </Text>
+        </View>
+
+        <Countdown lockAt={opensAt} label="Prochaine grille dans" doneLabel="La grille arrive !" />
+
+        {pickButton}
+
+        {lastGrid && (
+          <LastGridCard
+            lastGrid={lastGrid}
+            leagueName={leagueName ?? ""}
+            onOpen={() => navigation.navigate("Result", { gridId: lastGrid.gridId, leagueId, leagueName })}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       {/* Private leagues: which week of the season, and the end of season (podium, restart) */}
@@ -120,15 +187,7 @@ export default function WeekGrid({ leagueId, leagueName }: Props) {
         <ProgressBar value={predictions.length} max={events.length} />
       </View>
 
-      {canPick && leagueId && (
-        <TouchableOpacity
-          style={styles.pickButton}
-          onPress={() => navigation.navigate("Picks", { leagueId, leagueName })}
-        >
-          <Ionicons name="options-outline" size={18} color={colors.gold} />
-          <Text style={styles.pickButtonText}>CHOISIR LES MATCHS</Text>
-        </TouchableOpacity>
-      )}
+      {pickButton}
 
       {nextLock && <Countdown lockAt={nextLock} />}
 
@@ -199,6 +258,28 @@ const styles = StyleSheet.create({
     color: colors.gold,
     fontSize: 14,
     fontWeight: "900",
+  },
+  waitBox: {
+    alignItems: "center",
+    backgroundColor: colors.card,
+    ...tileShadow,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+    gap: 6,
+  },
+  waitTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  waitText: {
+    color: colors.muted,
+    fontSize: 14,
+    textAlign: "center",
   },
   error: {
     color: colors.danger,

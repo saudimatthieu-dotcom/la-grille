@@ -19,6 +19,8 @@ export type MyLeague = {
   isPublic?: boolean;
   filled: number;
   total: number | null;
+  // false: Monday (results day) or a league waiting for its first grid — nothing to predict yet
+  gridOpen?: boolean;
 };
 
 type Props = {

@@ -1,4 +1,4 @@
-import { formatPodium, seasonEndsAt, seasonLength, seasonState, seasonWeekIndex } from "./seasons";
+import { formatPodium, seasonEndsAt, seasonLength, seasonState, seasonWeekIndex, warmUpText } from "./seasons";
 
 // A 10-week season starting Monday 5 October 2026: it ends Monday 14 December
 const league = { seasonStartsAt: new Date(2026, 9, 5), seasonWeeks: 10, seasonStatus: "running" };
@@ -10,6 +10,11 @@ describe("seasonEndsAt", () => {
 });
 
 describe("seasonState", () => {
+  it("is waiting until its first Monday (created after that week's grid came out)", () => {
+    expect(seasonState(league, new Date(2026, 9, 1))).toBe("waiting");
+    expect(seasonState(league, new Date(2026, 9, 5))).toBe("running");
+  });
+
   it("is running during the 10 weeks", () => {
     expect(seasonState(league, new Date(2026, 11, 13, 22))).toBe("running");
   });
@@ -43,6 +48,14 @@ describe("seasonLength", () => {
     expect(seasonLength("30", true)).toBe(30);
     expect(seasonLength(3, true)).toBeNull();
     expect(seasonLength(31, true)).toBeNull();
+  });
+});
+
+describe("warmUpText", () => {
+  it("gives the day of the first grid: the Tuesday", () => {
+    expect(warmUpText(new Date(2026, 11, 14))).toBe(
+      "⏳ Les joueurs finissent de s'échauffer… Première grille mardi 15 décembre !"
+    );
   });
 });
 

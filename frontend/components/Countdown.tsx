@@ -11,6 +11,9 @@ type Props = {
   startsAt?: string;
   // Only needed when the kick-off time can be unknown (tennis)
   sport?: string;
+  // Another countdown than a lock (e.g. "Prochaine grille dans"), and what it says once the time is up
+  label?: string;
+  doneLabel?: string;
 };
 
 const ONE_HOUR = 60 * 60 * 1000;
@@ -20,7 +23,13 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
-export default function Countdown({ lockAt, startsAt, sport = "" }: Props) {
+export default function Countdown({
+  lockAt,
+  startsAt,
+  sport = "",
+  label = "Verrouillage dans",
+  doneLabel = "Grille verrouillée",
+}: Props) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -85,7 +94,7 @@ export default function Countdown({ lockAt, startsAt, sport = "" }: Props) {
     <View style={[styles.container, styles.timerBox, highlight]}>
       <View style={styles.header}>
         <Ionicons name={isLocked ? "lock-closed" : "timer-outline"} size={20} color={timerColor} />
-        <Text style={styles.timerLabel}>{isLocked ? "Grille verrouillée" : "Verrouillage dans"}</Text>
+        <Text style={styles.timerLabel}>{isLocked ? doneLabel : label}</Text>
       </View>
       {!isLocked && (
         <Text style={[styles.time, { color: timerColor }]} numberOfLines={1} adjustsFontSizeToFit>

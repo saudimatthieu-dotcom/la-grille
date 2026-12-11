@@ -4,7 +4,7 @@ import Event from "../models/events";
 import League from "../models/leagues";
 import Prediction from "../models/predictions";
 import User from "../models/users";
-import { getWeekStart } from "./getWeek";
+import { getWeekStart, gridOpensAt } from "./getWeek";
 import { isPlayed } from "./gridTypes";
 import { seasonState } from "./seasons";
 import { findPicked, findWeekEvents, weekFromNow } from "./selections";
@@ -16,12 +16,13 @@ type LeagueDoc = InstanceType<typeof League>;
 type LockedEvent = { _id: unknown; lockAt?: Date | null };
 
 // The 3 game notifications (the client's rules, 2026-10-24):
-//   newGrid     = Monday morning, once the week's matches are picked
+//   newGrid     = Tuesday morning (the grid shows from Tuesday 00:00, client 2026-12-11), once the matches are picked
 //   closingSoon = 24 h before the week's first match locks, only to players with matches left to predict
 //   results     = once the whole week is scored (sent by /admin/score, see notifyResults)
 // Each one reaches a player at most once per week: User.pushSent remembers the last week it was sent
 
-// newGrid doesn't go out before Monday 8:00 (the server's time zone)
+// newGrid doesn't go out before Tuesday 8:00 (the server's time zone): the grid opens at midnight,
+// but nobody is woken up for it
 export const NEW_GRID_HOUR = 8;
 export const CLOSING_SOON_MS = 24 * 60 * 60 * 1000;
 
@@ -30,9 +31,9 @@ export function weekKey(season: number, week: number) {
   return `${season}-${week}`;
 }
 
-// Monday 8:00 has passed (weekStart = Monday 00:00)
+// Tuesday 8:00 has passed (weekStart = Monday 00:00)
 export function isNewGridTime(weekStart: Date, now: Date) {
-  const sendFrom = new Date(weekStart);
+  const sendFrom = gridOpensAt(weekStart);
   sendFrom.setHours(NEW_GRID_HOUR);
   return now >= sendFrom;
 }
@@ -69,13 +70,13 @@ function unique(ids: string[]) {
 }
 
 // Every league that plays this week, with its matches (the ones picked by hand).
-// Left out: leagues whose season is over (predictions paused) and leagues with nothing picked
+// Left out: leagues whose season is over (predictions paused) or hasn't started, and leagues with nothing picked
 async function findPlayingLeagues(season: number, week: number, start: Date, end: Date) {
   const [leagues, weekEvents] = await Promise.all([League.find(), findWeekEvents(start, end)]);
 
   const running = leagues.filter((league) => {
     const state = seasonState(league);
-    return state !== "ending" && state !== "finished";
+    return state !== "waiting" && state !== "ending" && state !== "finished";
   });
 
   const withEvents = await Promise.all(
@@ -111,7 +112,7 @@ async function sendOncePerWeek(userIds: string[], kind: NotificationKind, key: s
   return sent;
 }
 
-// newGrid: from Monday 8:00, to the members of every league that has matches this week.
+// newGrid: from Tuesday 8:00, to the members of every league that has matches this week.
 // Matches picked later in the week (e.g. Wednesday) send it then, to the players who didn't get it yet
 export async function notifyNewGrid() {
   const now = new Date();
@@ -132,6 +133,11 @@ export async function notifyNewGrid() {
 export async function notifyClosingSoon() {
   const now = new Date();
   const { season, week, start, end } = weekFromNow(0);
+
+  // Nobody can predict before the grid shows (Tuesday 00:00): no reminder on Monday
+  if (now < gridOpensAt(start)) {
+    return 0;
+  }
 
   const playing = await findPlayingLeagues(season, week, start, end);
   const closing = playing.filter(({ events }) => isClosingSoonTime(firstLock(events), now));

@@ -10,6 +10,7 @@ import { findTactics, tacticsOf } from "../modules/leaguePoints";
 import { isPlayed } from "../modules/gridTypes";
 import { findPicked } from "../modules/selections";
 import { seasonState } from "../modules/seasons";
+import { getWeekStart, gridOpensAt } from "../modules/getWeek";
 import { findPlayerLeague } from "../modules/publicLeague";
 import { BONUS_KINDS } from "../modules/scoring";
 import type { BonusKind } from "../modules/scoring";
@@ -73,6 +74,18 @@ router.post("/", (req, res) => {
       // Season over: nothing counts until the creator starts the next one
       if (seasonState(league) === "ending" || seasonState(league) === "finished") {
         res.json({ result: false, error: "The season is over: waiting for the league's creator to start the next one" });
+        return;
+      }
+
+      // A new league plays from its first grid on
+      if (seasonState(league) === "waiting") {
+        res.json({ result: false, error: "The league hasn't started yet" });
+        return;
+      }
+
+      // A grid can't be played before its Tuesday 00:00 (Monday is results day)
+      if (new Date() < gridOpensAt(getWeekStart(grid.season ?? 0, grid.week ?? 0))) {
+        res.json({ result: false, error: "This grid isn't open yet" });
         return;
       }
 

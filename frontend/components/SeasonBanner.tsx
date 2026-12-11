@@ -22,6 +22,11 @@ function lastDay(endsAt: string) {
   return new Date(new Date(endsAt).getTime() - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 }
 
+// "mardi 15 décembre": the day a grid comes out
+export function formatGridDay(date: string) {
+  return new Date(date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
 // A private league's season: "Saison 2 · semaine 3/10", and once it's over, its podium and the creator's restart button
 export default function SeasonBanner({ leagueId, onRestart }: Props) {
   const token = useSelector((state: RootState) => state.user.value.token);
@@ -67,6 +72,16 @@ export default function SeasonBanner({ leagueId, onRestart }: Props) {
 
   if (!season) {
     return null;
+  }
+
+  // A new league: the players warm up until the first grid
+  if (season.state === "waiting") {
+    return (
+      <Text style={styles.line}>
+        Saison {season.number} · {season.weeks} semaines
+        {season.firstGridAt ? ` · première grille ${formatGridDay(season.firstGridAt)}` : ""}
+      </Text>
+    );
   }
 
   // During the season: one discreet line

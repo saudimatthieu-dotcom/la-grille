@@ -22,9 +22,10 @@ describe("weekKey", () => {
 describe("isNewGridTime", () => {
   const monday = new Date(2026, 10, 2); // Monday 2 November 2026, 00:00
 
-  it("waits for Monday 8:00", () => {
-    expect(isNewGridTime(monday, new Date(2026, 10, 2, 7, 59))).toBe(false);
-    expect(isNewGridTime(monday, new Date(2026, 10, 2, 8, 0))).toBe(true);
+  it("waits for Tuesday 8:00 (the grid shows from Tuesday 00:00)", () => {
+    expect(isNewGridTime(monday, new Date(2026, 10, 2, 12, 0))).toBe(false);
+    expect(isNewGridTime(monday, new Date(2026, 10, 3, 7, 59))).toBe(false);
+    expect(isNewGridTime(monday, new Date(2026, 10, 3, 8, 0))).toBe(true);
   });
 
   it("still sends later in the week (matches picked on Wednesday)", () => {

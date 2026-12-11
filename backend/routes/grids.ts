@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import User from "../models/users";
 import { getCurrentGrid } from "../modules/currentGrid";
+import { getMonday, gridOpensAt, isGridOpen } from "../modules/getWeek";
 import { findPlayerLeague } from "../modules/publicLeague";
 import { leagueEvents } from "../modules/selections";
 import { isVip } from "../modules/vip";
@@ -34,8 +35,24 @@ router.get("/current/:token", (req, res) => {
 
       // The VIP owner of a sur-mesure league picks its matches: the grid shows them the button (even when empty)
       const canPick = league.gridType === "surmesure" && Boolean(league.owner?.equals(user._id)) && isVip(user);
+      const state = seasonState(league);
       // Season over: the grid shows its matches, but they can't be predicted until the next season starts
-      const seasonOver = seasonState(league) === "ending" || seasonState(league) === "finished";
+      const seasonOver = state === "ending" || state === "finished";
+
+      // The players warm up: the league's first grid comes out on the Tuesday of its first week
+      if (state === "waiting") {
+        const opensAt = gridOpensAt(league.seasonStartsAt as Date);
+        res.json({ result: false, error: "League not started", opensAt, waiting: true, canPick });
+        return;
+      }
+
+      // Monday is results day: this week's grid shows from Tuesday 00:00, even if the admins picked it before
+      const now = new Date();
+      if (!isGridOpen(now)) {
+        const opensAt = gridOpensAt(getMonday(now));
+        res.json({ result: false, error: "Grid not open yet", opensAt, waiting: false, canPick });
+        return;
+      }
 
       if (!grid) {
         res.json({ result: false, error: "No upcoming events", canPick });

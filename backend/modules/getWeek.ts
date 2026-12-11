@@ -30,3 +30,26 @@ export function getWeekStart(season: number, week: number) {
 export function getMonday(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
 }
+
+// The client's calendar (2026-12-11): Monday is results day, players only see the week's grid from Tuesday 00:00
+// (the admins can prepare it before). The matches themselves are picked from Wednesday to Sunday
+export function gridOpensAt(weekStart: Date) {
+  return new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 1);
+}
+
+// Can players see the grid of the date's week yet? false on Monday
+export function isGridOpen(date: Date) {
+  return date >= gridOpensAt(getMonday(date));
+}
+
+// A new league (or season) starts with the first grid published after it: created on a Monday,
+// it plays the next day's grid — from Tuesday on, it waits for next week's
+export function firstGridMonday(date: Date) {
+  const monday = getMonday(date);
+
+  if (!isGridOpen(date)) {
+    return monday;
+  }
+
+  return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
+}
