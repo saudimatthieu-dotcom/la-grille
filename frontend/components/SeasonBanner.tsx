@@ -22,7 +22,7 @@ function lastDay(endsAt: string) {
   return new Date(new Date(endsAt).getTime() - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 }
 
-// "mardi 15 décembre": the day a grid comes out
+// "mardi 15 décembre": the day a grid comes out (or a finished league is deleted)
 export function formatGridDay(date: string) {
   return new Date(date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 }
@@ -139,6 +139,11 @@ export default function SeasonBanner({ leagueId, onRestart }: Props) {
             </>
           ) : (
             <Text style={styles.text}>En attente du créateur de la ligue pour lancer la saison suivante.</Text>
+          )}
+
+          {/* Julien's rule (2026-12-12): without a new season, the league goes 7 days after the end */}
+          {season.deletesAt && (
+            <Text style={styles.hint}>Sans nouvelle saison, la ligue sera supprimée le {formatGridDay(season.deletesAt)}.</Text>
           )}
         </>
       )}

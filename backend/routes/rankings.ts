@@ -101,6 +101,8 @@ router.get("/:leagueId/ranking/:token", (req, res) => {
             isPublic: Boolean(league.isPublic),
             // The invitation code, for the "Partager" button (the public league needs none: everyone is in it)
             code: league.isPublic ? null : league.code,
+            // The ⋯ menu: the creator deletes the league, the others leave it
+            isOwner: Boolean(league.owner?.equals(user._id)),
             // The Semaine tab's arrows: which week this is, its grid (to open my results) and its neighbours
             season,
             week,

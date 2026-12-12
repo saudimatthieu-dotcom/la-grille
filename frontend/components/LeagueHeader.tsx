@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSelector } from "react-redux";
@@ -9,7 +9,7 @@ import type { RootState, RootStackParamList } from "../App";
 import { colors, tileShadow } from "../config/theme";
 import type { LeagueTab } from "../types";
 import { ordinal } from "../utils/format";
-import { loadRanking } from "../data/leagues";
+import { deleteLeague, leaveLeague, loadRanking } from "../data/leagues";
 
 type Props = {
   leagueId: string;
@@ -35,6 +35,8 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
   const [isPublic, setIsPublic] = useState(false);
   // The code friends type to join (null for the public league)
   const [code, setCode] = useState<string | null>(null);
+  // The ⋯ menu: the creator deletes the league, the others leave it
+  const [isOwner, setIsOwner] = useState(false);
 
   useEffect(() => {
     loadRanking(leagueId, token, "season")
@@ -44,6 +46,7 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
         }
         setIsPublic(data.isPublic);
         setCode(data.code ?? null);
+        setIsOwner(Boolean(data.isOwner));
         const me = data.ranking.find((row: { username: string }) => row.username === username);
         if (me) {
           setStats({ rank: me.rank, total: data.ranking.length, weekPoints: me.weekPoints });
@@ -57,6 +60,45 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
     Share.share({
       message: `Rejoins ma ligue « ${leagueName} » sur La Grille ! Dans l'appli : + → Rejoins une ligue avec un code → ${code}`,
     }).catch(() => {});
+  };
+
+  // Deleted or left: back to the screen before, which reloads my leagues
+  const runLeagueAction = (action: typeof deleteLeague, failure: string) => {
+    action(leagueId, token)
+      .then((data) => {
+        if (data.result) {
+          navigation.goBack();
+        } else {
+          Alert.alert(failure);
+        }
+      })
+      .catch(() => Alert.alert("Impossible de contacter le serveur"));
+  };
+
+  // Always asked twice: deleting can't be undone
+  const confirmLeagueAction = () => {
+    if (isOwner) {
+      Alert.alert(
+        `Supprimer « ${leagueName} » ?`,
+        "Les pronos, le chat et le classement seront perdus pour tout le monde. Les badges restent.",
+        [
+          { text: "Annuler", style: "cancel" },
+          { text: "Supprimer", style: "destructive", onPress: () => runLeagueAction(deleteLeague, "Impossible de supprimer la ligue") },
+        ]
+      );
+    } else {
+      Alert.alert(`Quitter « ${leagueName} » ?`, "Tes pronos dans cette ligue seront perdus. Tes badges restent.", [
+        { text: "Annuler", style: "cancel" },
+        { text: "Quitter", style: "destructive", onPress: () => runLeagueAction(leaveLeague, "Impossible de quitter la ligue") },
+      ]);
+    }
+  };
+
+  const openMenu = () => {
+    Alert.alert(leagueName, undefined, [
+      { text: isOwner ? "Supprimer la ligue" : "Quitter la ligue", style: "destructive", onPress: confirmLeagueAction },
+      { text: "Annuler", style: "cancel" },
+    ]);
   };
 
   // The public league has neither chat nor Debrief
@@ -100,6 +142,12 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
               +{stats.weekPoints} cette semaine
             </Text>
           </View>
+        )}
+        {/* Private leagues only (code loaded): nobody leaves the public league */}
+        {code && (
+          <TouchableOpacity onPress={openMenu} hitSlop={10} accessibilityLabel="Options de la ligue">
+            <Ionicons name="ellipsis-horizontal" size={24} color={colors.text} />
+          </TouchableOpacity>
         )}
       </View>
 

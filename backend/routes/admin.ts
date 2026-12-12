@@ -13,6 +13,7 @@ import { getPublicLeague } from "../modules/publicLeague";
 import { pointsInLeague, scorePrediction } from "../modules/scoring";
 import { postWeeklyRecaps } from "../modules/weeklyRecap";
 import { finishSeasons } from "../modules/seasons";
+import { deleteAbandonedLeagues } from "../modules/deleteLeague";
 import { awardMonthlyPrize } from "../modules/monthlyPrize";
 import type { Result } from "../modules/scoring";
 import { fetchCyclingResult, fetchEventResult, fetchTennisResult } from "../providers/thesportsdb";
@@ -220,8 +221,9 @@ router.post("/score", (req, res) => {
             Promise.all([Message.insertMany(messages), ...tacticSaves, badges])
               // Then: a finished week gets its recap in each league's chat (only once, see weeklyRecap.ts),
               // finished seasons close (seasons.ts) and last month's #1 of the public league wins (monthlyPrize.ts)
-              .then(() => Promise.all([postWeeklyRecaps(), finishSeasons(), awardMonthlyPrize()]))
-              .then(([recapGrids, seasonsClosed, monthlyWinners]) =>
+              // — and the finished leagues nobody restarted within 7 days are deleted (deleteLeague.ts)
+              .then(() => Promise.all([postWeeklyRecaps(), finishSeasons(), awardMonthlyPrize(), deleteAbandonedLeagues()]))
+              .then(([recapGrids, seasonsClosed, monthlyWinners, leaguesDeleted]) =>
                 // The weeks closed just now: their players get the "results" notification (a push failure doesn't fail the scoring)
                 notifyResults(recapGrids)
                   .catch(() => 0)
@@ -232,6 +234,7 @@ router.post("/score", (req, res) => {
                       recaps: recapGrids.length,
                       seasonsClosed,
                       monthlyWinners,
+                      leaguesDeleted,
                       resultsPushed,
                     });
                   })

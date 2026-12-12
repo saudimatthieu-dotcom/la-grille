@@ -39,6 +39,8 @@ const leagueSchema = new mongoose.Schema({
   seasonStartsAt: { type: Date, default: null },
   // "finished": podium saved, points at 0, predictions paused until the creator starts the next season
   seasonStatus: { type: String, enum: ["running", "finished"], default: "running" },
+  // When the last season closed: without a new season, the league is deleted 7 days later (modules/deleteLeague.ts)
+  seasonFinishedAt: { type: Date, default: null },
   pastSeasons: [pastSeasonSchema],
   monthlyWinners: [monthlyWinnerSchema],
   createdAt: { type: Date, default: Date.now },

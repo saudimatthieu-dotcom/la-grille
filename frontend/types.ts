@@ -124,6 +124,8 @@ export type SeasonInfo = {
   isOwner: boolean;
   canChooseLength: boolean;
   lastPodium: PodiumRow[];
+  // A finished season: the day the league is deleted if the creator doesn't start the next one
+  deletesAt: string | null;
 };
 
 // The palmarès: a private league's past seasons, the public league's monthly winners

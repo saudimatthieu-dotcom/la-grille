@@ -30,6 +30,16 @@ export function loadSeason(leagueId: string, token: Token) {
   return load(`/leagues/${leagueId}/season/${token}`);
 }
 
+// The creator deletes their league (even mid-season) — the badges stay
+export function deleteLeague(leagueId: string, token: Token) {
+  return send("DELETE", `/leagues/${leagueId}/${token}`, {});
+}
+
+// A member (not the creator) leaves the league
+export function leaveLeague(leagueId: string, token: Token) {
+  return send("POST", `/leagues/${leagueId}/leave`, { token });
+}
+
 // The creator starts the next season
 export function restartSeason(leagueId: string, body: { token: Token; seasonWeeks?: number }) {
   return send("POST", `/leagues/${leagueId}/restart`, body);

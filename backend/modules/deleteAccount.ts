@@ -6,6 +6,7 @@ import Message from "../models/messages";
 import Prediction from "../models/predictions";
 import Selection from "../models/selections";
 import Tactic from "../models/tactics";
+import { deleteLeagueData } from "./deleteLeague";
 
 // Deletes everything a user leaves behind in the other collections (RGPD: their data goes with their account).
 // Called by DELETE /users/me before the user itself is deleted. Leagues are handled separately (members, owner, podium)
@@ -37,10 +38,8 @@ export async function deleteUserData(userId: mongoose.Types.ObjectId) {
       .sort((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime());
 
     if (others.length === 0) {
-      // Nobody left to play: the league goes, with its chat and its sur-mesure match picks
-      await Message.deleteMany({ league: league._id });
-      await Selection.deleteMany({ league: league._id });
-      await League.deleteOne({ _id: league._id });
+      // Nobody left to play: the league goes, with everything in it (modules/deleteLeague.ts)
+      await deleteLeagueData(league._id);
     } else {
       league.owner = others[0].user;
       await league.save();

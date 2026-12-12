@@ -1,4 +1,5 @@
 import express from "express";
+import mongoose from "mongoose";
 import uid2 from "uid2";
 
 import Event from "../models/events";
@@ -17,6 +18,7 @@ import { FREE_LEAGUE_MAX_MEMBERS, isVip } from "../modules/vip";
 import { MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength, seasonState, warmUpText } from "../modules/seasons";
 import { getWeekPoints } from "../modules/leaguePoints";
 import { rankChange } from "../modules/ranking";
+import { deleteLeagueData, leaveLeagueData } from "../modules/deleteLeague";
 
 const router = express.Router();
 
@@ -191,6 +193,76 @@ router.get("/user/:token", (req, res) => {
           res.json({ result: true, leagues: myLeagues });
         });
       });
+    });
+  });
+});
+
+// DELETE /leagues/:leagueId/:token — the creator deletes their league, even mid-season (the badges stay)
+router.delete("/:leagueId/:token", (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.leagueId)) {
+    res.json({ result: false, error: "Invalid league id" });
+    return;
+  }
+
+  User.findOne({ token: req.params.token }).then((user) => {
+    if (!user) {
+      res.json({ result: false, error: "User not found" });
+      return;
+    }
+
+    League.findById(req.params.leagueId).then((league) => {
+      if (!league || league.isPublic) {
+        res.json({ result: false, error: "League not found" });
+        return;
+      }
+
+      if (!league.owner?.equals(user._id)) {
+        res.json({ result: false, error: "Only the league's creator can delete it" });
+        return;
+      }
+
+      deleteLeagueData(league._id).then(() => res.json({ result: true }));
+    });
+  });
+});
+
+// POST /leagues/:leagueId/leave — a member leaves a private league (the creator deletes it instead)
+router.post("/:leagueId/leave", (req, res) => {
+  if (!checkBody(req.body, ["token"]) || !mongoose.isValidObjectId(req.params.leagueId)) {
+    res.json({ result: false, error: "Missing or empty fields" });
+    return;
+  }
+
+  User.findOne({ token: req.body.token }).then((user) => {
+    if (!user) {
+      res.json({ result: false, error: "User not found" });
+      return;
+    }
+
+    League.findById(req.params.leagueId).then((league) => {
+      const isMember = league?.members.some((member) => member.user?.equals(user._id));
+
+      if (!league || league.isPublic || !isMember) {
+        res.json({ result: false, error: "League not found" });
+        return;
+      }
+
+      // Otherwise nobody could start the next seasons
+      if (league.owner?.equals(user._id)) {
+        res.json({ result: false, error: "The creator can't leave the league, only delete it" });
+        return;
+      }
+
+      leaveLeagueData(league._id, user._id)
+        .then(() =>
+          new Message({
+            league: league._id,
+            type: "system",
+            text: `👋 ${user.username} a quitté la ligue.`,
+            meta: { kind: "leave" },
+          }).save()
+        )
+        .then(() => res.json({ result: true }));
     });
   });
 });

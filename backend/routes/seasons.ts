@@ -8,6 +8,7 @@ import { checkBody } from "../modules/checkBody";
 import { firstGridMonday, gridOpensAt } from "../modules/getWeek";
 import { isVip } from "../modules/vip";
 import { findPlayerLeague } from "../modules/publicLeague";
+import { leagueDeletesAt } from "../modules/deleteLeague";
 import {
   MAX_SEASON_WEEKS,
   MIN_SEASON_WEEKS,
@@ -38,6 +39,8 @@ function seasonInfo(league: InstanceType<typeof League>, user: InstanceType<type
     // A VIP creator chooses the next season's length
     canChooseLength: isOwner && isVip(user),
     lastPodium: league.pastSeasons[league.pastSeasons.length - 1]?.podium ?? [],
+    // A finished season: the day the league is deleted if nobody starts the next one
+    deletesAt: leagueDeletesAt(league),
   };
 }
 
@@ -107,6 +110,7 @@ router.post("/:leagueId/restart", (req, res) => {
       league.seasonWeeks = seasonWeeks;
       league.seasonStartsAt = firstGridMonday(new Date());
       league.seasonStatus = "running";
+      league.seasonFinishedAt = null;
 
       const endsAt = seasonEndsAt(league) as Date;
       const lastDay = new Date(endsAt.getTime() - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });

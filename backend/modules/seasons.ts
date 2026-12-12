@@ -7,6 +7,7 @@ import { getMonday, gridOpensAt } from "./getWeek";
 import { getSeasonPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
 import { awardBadge, seasonBadges } from "./badges";
+import { formatDeletionDay, leagueDeletesAt } from "./deleteLeague";
 
 // The client's rule: a private league's season lasts 6 weeks — a VIP creator chooses between 4 and 30
 export const DEFAULT_SEASON_WEEKS = 6;
@@ -155,11 +156,12 @@ function finishIfScored(league: InstanceType<typeof League>, now: Date) {
           member.leaderEveryWeek = true;
         });
         league.seasonStatus = "finished";
+        league.seasonFinishedAt = now;
 
-        const text =
-          podium.length > 0
-            ? `${formatPodium(number, podium)}. Le créateur de la ligue peut lancer la saison suivante.`
-            : `🏁 Fin de la saison ${number}. Le créateur de la ligue peut lancer la saison suivante.`;
+        // Without a new season, the league goes 7 days later (modules/deleteLeague.ts): everyone is told
+        const deletesAt = leagueDeletesAt(league) as Date;
+        const next = `Le créateur de la ligue peut lancer la saison suivante. Sans nouvelle saison, la ligue sera supprimée le ${formatDeletionDay(deletesAt)}.`;
+        const text = podium.length > 0 ? `${formatPodium(number, podium)}. ${next}` : `🏁 Fin de la saison ${number}. ${next}`;
 
         return league
           .save()
