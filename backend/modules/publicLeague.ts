@@ -3,7 +3,7 @@ import uid2 from "uid2";
 
 import League from "../models/leagues";
 
-//The league open to everyone (official grid, no chat, no bonus)
+// The league open to everyone (official grid, no bonus — its chat is stricter and sends no push)
 export function getPublicLeague() {
   return League.findOne({ isPublic: true }).then((league) => {
     if (league) {
