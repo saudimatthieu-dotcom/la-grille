@@ -71,7 +71,7 @@ function unique(ids: string[]) {
 
 // Every league that plays this week, with its matches (the ones picked by hand).
 // Left out: leagues whose season is over (predictions paused) or hasn't started, and leagues with nothing picked
-async function findPlayingLeagues(season: number, week: number, start: Date, end: Date) {
+export async function findPlayingLeagues(season: number, week: number, start: Date, end: Date) {
   const [leagues, weekEvents] = await Promise.all([League.find(), findWeekEvents(start, end)]);
 
   const running = leagues.filter((league) => {

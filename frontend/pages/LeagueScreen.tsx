@@ -46,7 +46,7 @@ export default function LeagueScreen({ route }: Props) {
       )}
 
       {/* No ScrollView around the chat: it has its own, with the input fixed at the bottom */}
-      {tab === "chat" && <LeagueChat leagueId={leagueId} />}
+      {tab === "chat" && <LeagueChat leagueId={leagueId} onOpenGrid={() => setTab("grid")} />}
     </KeyboardAvoidingView>
   );
 }

@@ -12,10 +12,12 @@ import { loadLeagueMessages, saveChatNotifications, sendMessage } from "../data/
 
 type Props = {
   leagueId: string;
+  // The défi de ligue's "Participer" button: back to the Grille tab
+  onOpenGrid: () => void;
 };
 
 // The Chat tab of a league: messages + system logs, the input stays at the bottom
-export default function LeagueChat({ leagueId }: Props) {
+export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
   const token = useSelector((state: RootState) => state.user.value.token);
   const username = useSelector((state: RootState) => state.user.value.username);
 
@@ -92,7 +94,12 @@ export default function LeagueChat({ leagueId }: Props) {
   };
 
   const bubbles = messages.map((message) => (
-    <ChatBubble key={message._id} message={message} isMe={message.user?.username === username} />
+    <ChatBubble
+      key={message._id}
+      message={message}
+      isMe={message.user?.username === username}
+      onOpenGrid={onOpenGrid}
+    />
   ));
 
   return (

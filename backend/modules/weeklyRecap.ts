@@ -8,6 +8,7 @@ import { getWeekStart } from "./getWeek";
 import { findWeekPicks, leagueEvents } from "./selections";
 import { getWeekPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
+import { formatChallengeWinner } from "./weeklyChallenge";
 
 type EventDoc = InstanceType<typeof Event>;
 
@@ -74,18 +75,37 @@ export function postWeeklyRecaps() {
 
                 const members = users.map((user) => ({ userId: String(user._id), username: user.username }));
                 const ranking = buildRanking(members, weekPoints);
-
-                return {
+                const recap = {
                   league: league._id,
                   type: "system",
                   text: formatRecap(grid.week ?? 0, ranking),
                   meta: { kind: "recap", season: grid.season, week: grid.week },
                 };
+
+                // Then the défi de ligue's winner (the best score of the week), a millisecond later to stay below the recap
+                const winnerText = formatChallengeWinner(grid.week ?? 0, ranking);
+                if (!winnerText) {
+                  return [recap];
+                }
+
+                const winners = ranking.filter((row) => row.rank === 1).map((row) => row.userId);
+                const now = new Date();
+                return [
+                  { ...recap, createdAt: now },
+                  {
+                    league: league._id,
+                    type: "system",
+                    text: winnerText,
+                    // winners: for the Maillot vert badge, later
+                    meta: { kind: "challengeWinner", season: grid.season, week: grid.week, winners },
+                    createdAt: new Date(now.getTime() + 1),
+                  },
+                ];
               })
             );
 
             return Promise.all(messages)
-              .then((recapMessages) => Message.insertMany(recapMessages.filter((message) => message !== null)))
+              .then((leagueMessages) => Message.insertMany(leagueMessages.flatMap((list) => list ?? [])))
               .then(() => Grid.updateOne({ _id: grid._id }, { status: "scored" }));
           })
         )

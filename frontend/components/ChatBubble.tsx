@@ -23,10 +23,17 @@ const REPORT_REASONS = [
 type Props = {
   message: ChatMessage;
   isMe: boolean;
+  // The défi de ligue's "Participer" button
+  onOpenGrid?: () => void;
 };
 
+// "⭐ Nouveau défi de ligue ! Qui fera…" → "Qui fera…": the card shows its own star and title
+function challengeQuestion(text: string) {
+  return text.replace(/^⭐\s*Nouveau défi de ligue !\s*/, "");
+}
+
 // One line of the chat: a system log (centred), or a bubble — with a flag to report what the others write
-export default function ChatBubble({ message, isMe }: Props) {
+export default function ChatBubble({ message, isMe, onOpenGrid }: Props) {
   const token = useSelector((state: RootState) => state.user.value.token);
 
   // Choosing a reason is open, then the report is sent, then the flag says thanks
@@ -38,6 +45,35 @@ export default function ChatBubble({ message, isMe }: Props) {
   if (message.type === "system") {
     // A bonus or a sabotage: its neon icon in place of the emoji the text starts with
     const { kind, text: systemText } = splitTacticText(message.text);
+
+    // The défi de ligue, posted on Tuesday with the grid: a card with its "Participer" button
+    if (message.meta?.kind === "challenge") {
+      return (
+        <View style={[styles.eventCard, styles.challengeCard]}>
+          <Ionicons name="star-outline" size={30} color={colors.accent} />
+          <View style={styles.eventBody}>
+            <Text style={styles.eventTitle}>Nouveau défi de ligue !</Text>
+            <Text style={styles.eventText}>{challengeQuestion(message.text)}</Text>
+          </View>
+          {onOpenGrid && (
+            <TouchableOpacity style={styles.joinButton} onPress={onOpenGrid}>
+              <Text style={styles.joinText}>Participer</Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.bg} />
+            </TouchableOpacity>
+          )}
+        </View>
+      );
+    }
+
+    // Monday: the défi's winner, with the recap
+    if (message.meta?.kind === "challengeWinner") {
+      return (
+        <View style={[styles.eventCard, styles.winnerCard]}>
+          <Ionicons name="trophy" size={30} color={colors.gold} />
+          <Text style={[styles.eventText, styles.winnerText]}>{message.text.replace(/^🏆\s*/, "")}</Text>
+        </View>
+      );
+    }
 
     // A new league: the mascot warms up above the text, until the first grid
     if (message.meta?.kind === "warmup") {
@@ -129,6 +165,55 @@ const styles = StyleSheet.create({
   },
   messageRowMe: {
     justifyContent: "flex-end",
+  },
+  // The défi de ligue's cards: wide, outlined, like an announcement
+  eventCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.card,
+    ...tileShadow,
+    borderWidth: 1.5,
+    borderRadius: 16,
+    padding: 12,
+    marginVertical: 8,
+  },
+  challengeCard: {
+    borderColor: colors.accent,
+  },
+  winnerCard: {
+    borderColor: colors.gold,
+  },
+  eventBody: {
+    flex: 1,
+  },
+  eventTitle: {
+    color: colors.accent,
+    fontSize: 16,
+    fontWeight: "900",
+  },
+  eventText: {
+    color: colors.text,
+    fontSize: 14,
+  },
+  winnerText: {
+    flex: 1,
+    color: colors.gold,
+    fontWeight: "800",
+  },
+  joinButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    backgroundColor: colors.accent,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  joinText: {
+    color: colors.bg,
+    fontSize: 14,
+    fontWeight: "900",
   },
   // The GIF has a light background: rounded corners make it a little card
   warmupRow: {
