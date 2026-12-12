@@ -59,8 +59,8 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
     }).catch(() => {});
   };
 
-  // The public league has no Debrief (its chat opened on 2026-12-12)
-  const tabs = TABS.filter((tab) => !(isPublic && tab.name === "debrief")).map((tab) => {
+  // The public league has neither chat nor Debrief
+  const tabs = TABS.filter((tab) => !(isPublic && (tab.name === "chat" || tab.name === "debrief"))).map((tab) => {
     const isActive = tab.name === active;
 
     return (

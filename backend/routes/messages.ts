@@ -13,9 +13,6 @@ import { PRIVATE_CATEGORIES, PUBLIC_CATEGORIES } from "../config/bannedWords";
 
 const router = express.Router();
 
-// The public league's chat is open to strangers: one message every 10 seconds per player at most (client 2026-12-12)
-const PUBLIC_CHAT_DELAY_MS = 10 * 1000;
-
 // Finds the user and checks they belong to the league — gives back an error, or the user + league
 function checkMember(token: string, leagueId: string) {
   return User.findOne({ token }).then((user) => {
@@ -34,8 +31,11 @@ function checkMember(token: string, leagueId: string) {
         return { error: "Not a member of this league" };
       }
 
-      // The public league has a chat too since 2026-12-12: stricter words (PUBLIC_CATEGORIES), a delay between
-      // two messages, no push
+      // Used by both chat routes: one check closes the chat of the public league for reading and sending
+      if (league.isPublic) {
+        return { error: "No chat in the public league" };
+      }
+
       return { user, league };
     });
   });
@@ -79,13 +79,7 @@ router.get("/league/:leagueId/:token", (req, res) => {
           return { ...object, reactions: summarizeReactions(object.reactions ?? [], userId) };
         });
 
-        // isPublic: the app shows the public chat's rules and no bell (no push there)
-        res.json({
-          result: true,
-          messages: shown,
-          chatNotifications: me?.chatNotifications !== false,
-          isPublic: Boolean(context.league.isPublic),
-        });
+        res.json({ result: true, messages: shown, chatNotifications: me?.chatNotifications !== false });
       });
   });
 });
@@ -260,37 +254,17 @@ router.post("/league/:leagueId", (req, res) => {
       return;
     }
 
-    sendAfterDelay(context.league, context.user._id).then((canSend) => {
-      if (!canSend) {
-        res.json({ result: false, error: "Wait 10 seconds between two messages" });
-        return;
-      }
+    const newMessage = new Message({ league: context.league._id, user: context.user._id, type: "chat", text });
 
-      const newMessage = new Message({ league: context.league._id, user: context.user._id, type: "chat", text });
-
-      newMessage.save().then((savedMessage) => {
-        savedMessage.populate("user", "username avatar").then((populatedMessage) => {
-          res.json({ result: true, message: { ...populatedMessage.toObject(), reactions: [] } });
-        });
-
-        // After answering: the sender doesn't wait for the pushes, and a push failure never loses the message.
-        // The public league: no push (all the players of the app would get one)
-        if (!context.league.isPublic) {
-          notifyChat(context.league, context.user, text).catch((error) => console.log("Chat push failed:", error));
-        }
+    newMessage.save().then((savedMessage) => {
+      savedMessage.populate("user", "username avatar").then((populatedMessage) => {
+        res.json({ result: true, message: { ...populatedMessage.toObject(), reactions: [] } });
       });
+
+      // After answering: the sender doesn't wait for the pushes, and a push failure never loses the message
+      notifyChat(context.league, context.user, text).catch((error) => console.log("Chat push failed:", error));
     });
   });
 });
-
-// In the public league, did this player's last message go out more than 10 seconds ago? (always yes in a private one)
-function sendAfterDelay(league: { _id: mongoose.Types.ObjectId; isPublic?: boolean | null }, userId: mongoose.Types.ObjectId) {
-  if (!league.isPublic) {
-    return Promise.resolve(true);
-  }
-
-  const since = new Date(Date.now() - PUBLIC_CHAT_DELAY_MS);
-  return Message.exists({ league: league._id, user: userId, createdAt: { $gt: since } }).then((recent) => !recent);
-}
 
 export default router;

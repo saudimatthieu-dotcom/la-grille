@@ -26,8 +26,6 @@ export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
   const [error, setError] = useState("");
   // The bell: a push for each message of this league (null until the server answers)
   const [chatNotifications, setChatNotifications] = useState<boolean | null>(null);
-  // The public league's chat: strangers, stricter words, a message every 10 seconds, no push
-  const [isPublic, setIsPublic] = useState(false);
 
   // Since React Native 0.88 ScrollView is a function component: the ref holds a ScrollViewInstance (scrollToEnd…)
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -40,7 +38,6 @@ export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
           if (data.result) {
             setMessages(data.messages);
             setChatNotifications(data.chatNotifications);
-            setIsPublic(Boolean(data.isPublic));
           } else {
             setError(data.error);
           }
@@ -67,12 +64,7 @@ export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
           setMessages([...messages, data.message]);
           setText("");
         } else {
-          // The server's refusals a player can meet, in French
-          const messagesFr: Record<string, string> = {
-            "Wait 10 seconds between two messages": "Attends 10 secondes entre deux messages.",
-            "Message contains forbidden words": "Ce message contient des mots interdits.",
-          };
-          setError(messagesFr[data.error] ?? data.error);
+          setError(data.error);
         }
       })
       .catch(() => setError("Impossible de contacter le serveur"));
@@ -138,9 +130,8 @@ export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>{isPublic ? "LE CHAT DE TOUS" : "LE COIN CHAMBRAGE"}</Text>
-        {/* No push in the public league: no bell */}
-        {chatNotifications !== null && !isPublic && (
+        <Text style={styles.title}>LE COIN CHAMBRAGE</Text>
+        {chatNotifications !== null && (
           <TouchableOpacity onPress={toggleNotifications} hitSlop={10}>
             <Ionicons
               name={chatNotifications ? "notifications" : "notifications-off-outline"}
@@ -150,10 +141,6 @@ export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
           </TouchableOpacity>
         )}
       </View>
-
-      {isPublic && (
-        <Text style={styles.rules}>Ligue publique : reste respectueux, un message toutes les 10 secondes.</Text>
-      )}
 
       <ScrollView
         ref={scrollRef}
@@ -197,11 +184,6 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomColor: colors.border,
     borderBottomWidth: 1,
-  },
-  rules: {
-    color: colors.muted,
-    fontSize: 12,
-    marginBottom: 6,
   },
   title: {
     color: colors.text,

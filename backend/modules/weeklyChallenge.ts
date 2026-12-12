@@ -41,7 +41,7 @@ export async function postWeeklyChallenges(now = new Date()) {
 
   const posted = alreadyPosted.map(String);
 
-  // Private leagues only: the public league plays no défi
+  // The public league has no chat
   const messages = playing
     .filter(({ league }) => !league.isPublic && !posted.includes(String(league._id)))
     .map(({ league }) => ({
