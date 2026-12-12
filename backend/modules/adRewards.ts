@@ -4,6 +4,7 @@ import AdReward from "../models/adRewards";
 import League from "../models/leagues";
 import { getSeason, getWeek } from "./getWeek";
 import { seasonState } from "./seasons";
+import { awardBadgeOnce, CINEPHILE_ADS } from "./badges";
 
 // How many extra doubleurs a rewarded ad can give, per league and per week
 // (the client's rule: "a 30 s ad = 1 extra doubleur" — capped so ads can't replace the game)
@@ -76,6 +77,12 @@ export async function grantAdReward(userId: string, leagueId: string, transactio
 
   try {
     await AdReward.create({ user, league: league._id, season, week, transactionId });
+
+    // Le cinéphile: 15 ads watched in all — a badge failure never refuses the reward
+    if ((await AdReward.countDocuments({ user })) >= CINEPHILE_ADS) {
+      await awardBadgeOnce([user], "le-cinephile").catch((error) => console.log("Badge failed:", error));
+    }
+
     return null;
   } catch {
     // The unique index: Google sent the same view twice, it was already counted

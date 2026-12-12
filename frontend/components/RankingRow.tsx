@@ -24,12 +24,19 @@ type Props = {
   showWeekPoints: boolean;
   // Set when I'm the lanterne rouge and this is a rival: the bomb button
   onSabotage?: () => void;
+  // A tap on the player: their badges
+  onPress?: () => void;
 };
 
 // One line of the Classement tab: rank, avatar, name, points — and the sabotage bomb for the lanterne rouge
-export default function RankingRow({ row, isMe, showWeekPoints, onSabotage }: Props) {
+export default function RankingRow({ row, isMe, showWeekPoints, onSabotage, onPress }: Props) {
   return (
-    <View style={[styles.row, isMe && styles.rowMe, row.isLastPlace && styles.rowLast]}>
+    <TouchableOpacity
+      style={[styles.row, isMe && styles.rowMe, row.isLastPlace && styles.rowLast]}
+      onPress={onPress}
+      disabled={!onPress}
+      activeOpacity={0.8}
+    >
       <Text style={styles.rank}>{row.rank}</Text>
       <Avatar avatar={row.avatar} username={row.username} />
 
@@ -56,7 +63,7 @@ export default function RankingRow({ row, isMe, showWeekPoints, onSabotage }: Pr
           <TacticIcon kind="sabotage" size={52} />
         </TouchableOpacity>
       )}
-    </View>
+    </TouchableOpacity>
   );
 }
 

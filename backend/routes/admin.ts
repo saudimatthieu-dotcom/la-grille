@@ -22,6 +22,7 @@ import { NOTIFICATION_TEXTS, sendPush } from "../modules/sendPush";
 import type { NotificationKind } from "../modules/sendPush";
 import { notifyClosingSoon, notifyNewGrid, notifyResults } from "../modules/gamePush";
 import { postWeeklyChallenges } from "../modules/weeklyChallenge";
+import { awardScoringBadges } from "../modules/badges";
 
 const router = express.Router();
 
@@ -143,6 +144,8 @@ router.post("/score", (req, res) => {
         Tactic.find({ prediction: { $in: predictionIds } }),
       ]).then(([publicLeague, tactics]) => {
         const sabotages = tactics.filter((tactic) => tactic.kind === "sabotage");
+        // What the badges need from this run: each scored prediction, its sport and what its bonus added
+        const scoredForBadges: { user: string; event: string; sport: string; points: number; bonusGain: number }[] = [];
 
         const updates = predictions.map((prediction) => {
           const event = events.find((item) => prediction.event && item._id.equals(prediction.event));
@@ -159,10 +162,19 @@ router.post("/score", (req, res) => {
 
           // The prediction's league gets the points with its bonus and its sabotage
           const { bonus, sabotage } = tacticsOf(tactics, prediction._id);
+          const leaguePoints = pointsInLeague(points, event.sport, bonus, Boolean(sabotage));
           const leagueUpdate = League.updateOne(
             { _id: prediction.league, "members.user": prediction.user },
-            { $inc: { "members.$.points": pointsInLeague(points, event.sport, bonus, Boolean(sabotage)) } }
+            { $inc: { "members.$.points": leaguePoints } }
           );
+
+          scoredForBadges.push({
+            user: String(prediction.user),
+            event: String(event._id),
+            sport: event.sport ?? "",
+            points,
+            bonusGain: leaguePoints - pointsInLeague(points, event.sport, {}, Boolean(sabotage)),
+          });
 
           // The general ranking = the public league's predictions (no bonus there: the raw points)
           const isPublicPrediction = Boolean(publicLeague && prediction.league?.equals(publicLeague._id));
@@ -202,7 +214,10 @@ router.post("/score", (req, res) => {
               };
             });
 
-            Promise.all([Message.insertMany(messages), ...tacticSaves])
+            // The badges never block the scoring: a failure is only logged
+            const badges = awardScoringBadges(scoredForBadges, sabotages).catch((error) => console.log("Badges failed:", error));
+
+            Promise.all([Message.insertMany(messages), ...tacticSaves, badges])
               // Then: a finished week gets its recap in each league's chat (only once, see weeklyRecap.ts),
               // finished seasons close (seasons.ts) and last month's #1 of the public league wins (monthlyPrize.ts)
               .then(() => Promise.all([postWeeklyRecaps(), finishSeasons(), awardMonthlyPrize()]))

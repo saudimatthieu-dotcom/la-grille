@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { RootState, RootStackParamList } from "../App";
 import { colors, tileShadow } from "../config/theme";
 import Palmares from "./Palmares";
+import PlayerBadges from "./PlayerBadges";
 import RankingRow, { type RankingRowData } from "./RankingRow";
 import { formatWeek } from "../utils/format";
 import type { MonthlyWinners, PastSeason } from "../types";
@@ -47,6 +48,8 @@ export default function LeagueRanking({ leagueId, leagueName }: Props) {
   const [pastSeasons, setPastSeasons] = useState<PastSeason[]>([]);
   const [monthlyWinners, setMonthlyWinners] = useState<MonthlyWinners[]>([]);
   const [error, setError] = useState("");
+  // The player whose badges are open (a tap on their line) — null: closed
+  const [badgesOf, setBadgesOf] = useState<string | null>(null);
 
   // Runs again every time the Semaine / Saison toggle or the week changes
   useEffect(() => {
@@ -103,11 +106,14 @@ export default function LeagueRanking({ leagueId, leagueName }: Props) {
           ? () => navigation.navigate("Sabotage", { leagueId, targetUserId: row.userId, targetUsername: row.username })
           : undefined
       }
+      onPress={() => setBadgesOf(row.userId)}
     />
   ));
 
   return (
     <View>
+      <PlayerBadges key={badgesOf ?? "closed"} userId={badgesOf} onClose={() => setBadgesOf(null)} />
+
       <View style={styles.toggle}>{toggleButtons}</View>
 
       {/* ◀ 28 sept. – 4 oct. ▶ : go back to the past weeks */}

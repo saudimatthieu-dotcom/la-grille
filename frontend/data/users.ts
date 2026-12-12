@@ -24,6 +24,11 @@ export function loadMe(token: Token) {
   return load(`/users/me/${token}`);
 }
 
+// Another player's badges (a tap on them in a ranking)
+export function loadPlayerBadges(userId: string, token: Token) {
+  return load(`/users/${userId}/badges/${token}`);
+}
+
 export function loadMyStats(token: Token) {
   return load(`/users/me/stats/${token}`);
 }

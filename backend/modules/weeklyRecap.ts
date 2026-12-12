@@ -7,6 +7,9 @@ import Prediction from "../models/predictions";
 import User from "../models/users";
 import { getWeekStart } from "./getWeek";
 import { findWeekPicks, leagueEvents } from "./selections";
+import mongoose from "mongoose";
+
+import { awardBadge, weekBadges } from "./badges";
 import { buildDebrief } from "./debrief";
 import { getSeasonPoints, getWeekPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
@@ -39,7 +42,42 @@ function saveDebrief(league: LeagueDoc, grid: GridRef, events: EventDoc[], weekP
     { league: league._id, season: grid.season, week: grid.week },
     { $set: { ...debrief, grid: grid._id } },
     { upsert: true }
-  );
+  ).then(() => debrief);
+}
+
+// The week's badges in one private league (modules/badges.ts): Maillot vert (best score of the week, the défi's winners),
+// Connaisseur (a point on every match), À l'heure (the whole grid filled), Air-ball (5 predictions at 0) —
+// and whoever isn't first any more can't get this season's Maillot jaune
+async function awardWeekBadges(
+  league: LeagueDoc,
+  events: EventDoc[],
+  predictions: PredictionDoc[],
+  weekWinners: string[],
+  perfect: string[]
+) {
+  const { onTime, airBall, notFirst } = weekBadges({
+    memberIds: league.members.map((member) => String(member.user)),
+    eventIds: events.filter((event) => event.status !== "cancelled").map((event) => String(event._id)),
+    predictions: predictions.map((prediction) => ({
+      user: String(prediction.user),
+      event: String(prediction.event),
+      points: prediction.points ?? null,
+    })),
+    seasonPoints: getSeasonPoints(league),
+  });
+
+  await awardBadge(weekWinners, "maillot-vert");
+  await awardBadge(perfect, "connaisseur");
+  await awardBadge(onTime, "a-l-heure");
+  await awardBadge(airBall, "air-ball");
+
+  if (league.seasonStatus === "running" && notFirst.length > 0) {
+    await League.updateOne(
+      { _id: league._id },
+      { $set: { "members.$[member].leaderEveryWeek": false } },
+      { arrayFilters: [{ "member.user": { $in: notFirst.map((id) => new mongoose.Types.ObjectId(id)) } }] }
+    );
+  }
 }
 
 // Beyond that, the message would be too long for the chat
@@ -89,7 +127,7 @@ export function postWeeklyRecaps() {
       const finishedGrids = checked.filter((grid) => grid !== null);
 
       const recaps = finishedGrids.map((grid) =>
-        // The leagues where someone predicted this week — the public league has no chat
+        // The private leagues where someone predicted this week — no recap nor Debrief in the public league
         Prediction.distinct("league", { grid: grid._id }).then((leagueIds) =>
           League.find({ _id: { $in: leagueIds }, isPublic: { $ne: true } }).then((leagues) => {
             const messages = leagues.map((league) =>
@@ -105,12 +143,19 @@ export function postWeeklyRecaps() {
                 }
 
                 // The Debrief tab's week — a failure there never blocks the recap
-                await saveDebrief(league, grid, events, weekPoints, predictions).catch((error) =>
+                const debrief = await saveDebrief(league, grid, events, weekPoints, predictions).catch((error) =>
                   console.log("Debrief failed:", error)
                 );
 
                 const members = users.map((user) => ({ userId: String(user._id), username: user.username }));
                 const ranking = buildRanking(members, weekPoints);
+
+                // The week's badges — never blocking the recap either
+                const weekWinners = ranking.filter((row) => row.rank === 1 && row.points > 0).map((row) => row.userId);
+                const perfect = debrief ? debrief.perfect.map((row) => row.user) : [];
+                await awardWeekBadges(league, events, predictions, weekWinners, perfect).catch((error) =>
+                  console.log("Badges failed:", error)
+                );
                 const recap = {
                   league: league._id,
                   type: "system",

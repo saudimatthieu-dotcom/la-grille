@@ -12,6 +12,7 @@ import { findBannedWord } from "../modules/moderation";
 import { PRIVATE_CATEGORIES } from "../config/bannedWords";
 import { firstGridMonday, getSeason, getWeek, isGridOpen } from "../modules/getWeek";
 import { leagueEvents } from "../modules/selections";
+import { awardBadge } from "../modules/badges";
 import { FREE_LEAGUE_MAX_MEMBERS, isVip } from "../modules/vip";
 import { MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength, seasonState, warmUpText } from "../modules/seasons";
 import { getWeekPoints } from "../modules/leaguePoints";
@@ -71,6 +72,9 @@ router.post("/", (req, res) => {
     });
 
     newLeague.save().then((newDoc) => {
+      // El professor: a créé une ligue
+      awardBadge([user._id], "el-professor").catch((error) => console.log("Badge failed:", error));
+
       // The chat opens on the warm-up message, until the first grid
       const text = warmUpText(newDoc.seasonStartsAt as Date);
       new Message({ league: newDoc._id, type: "system", text, meta: { kind: "warmup" } })

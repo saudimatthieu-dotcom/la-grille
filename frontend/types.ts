@@ -93,7 +93,11 @@ export type Me = {
   isVip: boolean;
   vipUntil: string | null;
   notifications: NotificationSettings;
+  badges?: EarnedBadge[];
 };
+
+// A badge I won: which one, how many times ("Champion ×3"), since when
+export type EarnedBadge = { id: string; count: number; firstAt: string };
 
 // The 3 push notifications, each switchable in Profil
 export type NotificationKind = "newGrid" | "closingSoon" | "results";

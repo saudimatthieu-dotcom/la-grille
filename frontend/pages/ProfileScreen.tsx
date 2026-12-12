@@ -12,6 +12,7 @@ import Avatar from "../components/Avatar";
 import AvatarPicker from "../components/AvatarPicker";
 import BonusInventory from "../components/BonusInventory";
 import DeleteAccount from "../components/DeleteAccount";
+import BadgeGrid from "../components/BadgeGrid";
 import Mascot from "../components/Mascot";
 import NotificationSwitches from "../components/NotificationSwitches";
 import { login, logout } from "../reducers/user";
@@ -69,6 +70,10 @@ export default function ProfileScreen({ navigation }: Props) {
         <Text style={styles.username}>{user.username}</Text>
         <Text style={styles.email}>{user.email}</Text>
       </View>
+
+      {/* My badges: the ones won in colour, the others greyed out */}
+      <Text style={styles.section}>Mes badges</Text>
+      <BadgeGrid earned={me?.badges ?? []} />
 
       <Text style={styles.section}>Mon avatar</Text>
       <AvatarPicker selected={user.avatar} onSelect={(avatar) => save({ avatar })} />

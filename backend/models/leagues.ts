@@ -6,6 +6,8 @@ const memberSchema = new mongoose.Schema({
   joinedAt: { type: Date, default: Date.now },
   // Push for every chat message of this league — each member switches it on/off with the bell in the Chat tab
   chatNotifications: { type: Boolean, default: true },
+  // Still first at the end of every week of this season (the Maillot jaune badge) — back to true each new season
+  leaderEveryWeek: { type: Boolean, default: true },
 });
 
 // One finished season of a private league: its dates and its podium (ties share a rank)

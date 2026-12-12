@@ -6,6 +6,7 @@ import User from "../models/users";
 import { getMonday, gridOpensAt } from "./getWeek";
 import { getSeasonPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
+import { awardBadge, seasonBadges } from "./badges";
 
 // The client's rule: a private league's season lasts 6 weeks — a VIP creator chooses between 4 and 30
 export const DEFAULT_SEASON_WEEKS = 6;
@@ -137,6 +138,10 @@ function finishIfScored(league: InstanceType<typeof League>, now: Date) {
 
         const number = league.seasonNumber ?? 1;
 
+        // The season's badges, worked out before the points go back to 0
+        const leaders = league.members.filter((member) => member.leaderEveryWeek !== false).map((member) => String(member.user));
+        const badges = seasonBadges(ranking, league.gridType ?? "", leaders);
+
         league.pastSeasons.push({
           number,
           startsAt: league.seasonStartsAt,
@@ -146,6 +151,8 @@ function finishIfScored(league: InstanceType<typeof League>, now: Date) {
         });
         league.members.forEach((member) => {
           member.points = 0;
+          // Next season, everyone can lead every week again
+          member.leaderEveryWeek = true;
         });
         league.seasonStatus = "finished";
 
@@ -157,6 +164,15 @@ function finishIfScored(league: InstanceType<typeof League>, now: Date) {
         return league
           .save()
           .then(() => new Message({ league: league._id, type: "system", text, meta: { kind: "season", number } }).save())
+          .then(() =>
+            Promise.all([
+              awardBadge(badges.champions, "champion"),
+              badges.gridTypeBadge ? awardBadge(badges.champions, badges.gridTypeBadge) : null,
+              awardBadge(badges.finishers, "finisher"),
+              awardBadge(badges.lastPlaces, "on-oublie-ca"),
+              awardBadge(badges.yellowJerseys, "maillot-jaune"),
+            ]).catch((error) => console.log("Badges failed:", error))
+          )
           .then(() => true);
       });
     });

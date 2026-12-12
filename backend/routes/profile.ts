@@ -1,5 +1,6 @@
 import express from "express";
 import bcrypt from "bcrypt";
+import mongoose from "mongoose";
 
 import Event from "../models/events";
 import Prediction from "../models/predictions";
@@ -40,7 +41,32 @@ router.get("/me/:token", (req, res) => {
         vipUntil: data.vipUntil,
         // The Profil switches show this
         notifications: data.notifications,
+        badges: data.badges,
       },
+    });
+  });
+});
+
+// GET /users/:userId/badges/:token — another player's badges (a tap on them in a ranking): everyone can see them
+router.get("/:userId/badges/:token", (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.userId)) {
+    res.json({ result: false, error: "Invalid user id" });
+    return;
+  }
+
+  User.findOne({ token: req.params.token }).then((me) => {
+    if (!me) {
+      res.json({ result: false, error: "User not found" });
+      return;
+    }
+
+    User.findById(req.params.userId, "username avatar badges").then((player) => {
+      if (!player) {
+        res.json({ result: false, error: "Player not found" });
+        return;
+      }
+
+      res.json({ result: true, player: { username: player.username, avatar: player.avatar, badges: player.badges } });
     });
   });
 });
