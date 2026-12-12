@@ -102,7 +102,7 @@ export default function LeagueDebrief({ leagueId, leagueName }: Props) {
     <View>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>Le Debrief</Text>
+          <Text style={styles.title}>Le Debrief</Text>f
           <Text style={styles.subtitle}>de la semaine</Text>
           <View style={styles.weekChip}>
             <Ionicons name="calendar-outline" size={16} color={colors.accent} />
@@ -111,7 +111,7 @@ export default function LeagueDebrief({ leagueId, leagueName }: Props) {
             </Text>
           </View>
         </View>
-        <Mascot pose="cup" size={100} />
+        <Mascot pose="commentator" size={120} />
       </View>
 
       <Tile icon="ribbon-outline" title="Le champion de la semaine">
