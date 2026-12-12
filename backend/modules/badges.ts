@@ -3,8 +3,8 @@ import mongoose from "mongoose";
 import User from "../models/users";
 import { maxPoints } from "./scoring";
 
-// The 20 badges of the profile (client's design doc, rules validated 2026-12-12). They count from the update on:
-// nothing is worked out from the past. Same ids as the app's images (frontend/config/badges.ts)
+// The 20 badges of the profile (client's design doc, rules validated 2026-12-12). Won live from the update on —
+// the past is given once by scripts/backfillBadges.ts. Same ids as the app's images (frontend/config/badges.ts)
 export const BADGE_IDS = [
   "finisher",
   "champion",
