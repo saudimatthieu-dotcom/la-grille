@@ -148,7 +148,14 @@ export default function WeekGrid({ leagueId, leagueName }: Props) {
         {leagueId && <SeasonBanner leagueId={leagueId} onRestart={() => setReload(reload + 1)} />}
 
         <View style={styles.waitBox}>
-          <Mascot pose="default" size={120} />
+          {isWaiting ? (
+            // The GIF has a light background: rounded corners make it a little card
+            <View style={styles.warmup}>
+              <Mascot pose="warmup" size={140} />
+            </View>
+          ) : (
+            <Mascot pose="default" size={120} />
+          )}
           <Text style={styles.waitTitle}>
             {isWaiting ? "Les joueurs finissent de s'échauffer…" : "C'est le jour des résultats !"}
           </Text>
@@ -269,6 +276,11 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 16,
     gap: 6,
+  },
+  warmup: {
+    borderRadius: 16,
+    overflow: "hidden",
+    marginBottom: 4,
   },
   waitTitle: {
     color: colors.text,

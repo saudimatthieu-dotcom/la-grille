@@ -1,7 +1,9 @@
 import { Image } from "react-native";
 
-// One pose per tab, and the plain one for the welcome screen
+// One pose per tab, the plain one for the welcome screen, and the warming-up GIF (client's, 2026-12-12)
+// for a new league waiting for its first grid
 const POSES = {
+  warmup: require("../assets/mascots/warmup.gif"),
   default: require("../assets/mascots/default.png"),
   cup: require("../assets/mascots/cup.png"),
   results: require("../assets/mascots/results.png"),

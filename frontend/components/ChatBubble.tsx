@@ -8,6 +8,7 @@ import { colors, tileShadow } from "../config/theme";
 import { splitTacticText } from "../config/bonuses";
 import type { ChatMessage } from "../types";
 import Avatar from "./Avatar";
+import Mascot from "./Mascot";
 import TacticIcon from "./TacticIcon";
 import { reportMessage } from "../data/messages";
 
@@ -37,6 +38,18 @@ export default function ChatBubble({ message, isMe }: Props) {
   if (message.type === "system") {
     // A bonus or a sabotage: its neon icon in place of the emoji the text starts with
     const { kind, text: systemText } = splitTacticText(message.text);
+
+    // A new league: the mascot warms up above the text, until the first grid
+    if (message.meta?.kind === "warmup") {
+      return (
+        <View style={styles.warmupRow}>
+          <View style={styles.warmup}>
+            <Mascot pose="warmup" size={150} />
+          </View>
+          <Text style={styles.system}>{systemText}</Text>
+        </View>
+      );
+    }
 
     return (
       <View style={styles.systemRow}>
@@ -116,6 +129,16 @@ const styles = StyleSheet.create({
   },
   messageRowMe: {
     justifyContent: "flex-end",
+  },
+  // The GIF has a light background: rounded corners make it a little card
+  warmupRow: {
+    alignItems: "center",
+    gap: 6,
+    marginVertical: 8,
+  },
+  warmup: {
+    borderRadius: 16,
+    overflow: "hidden",
   },
   systemRow: {
     flexDirection: "row",

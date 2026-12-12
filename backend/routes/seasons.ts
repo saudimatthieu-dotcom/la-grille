@@ -121,7 +121,13 @@ router.post("/:leagueId/restart", (req, res) => {
           .save()
           // Then the warm-up message, with the day of the first grid
           .then(() =>
-            new Message({ league: savedLeague._id, type: "system", text: warmUpText(savedLeague.seasonStartsAt as Date) }).save()
+            new Message({
+              league: savedLeague._id,
+              type: "system",
+              text: warmUpText(savedLeague.seasonStartsAt as Date),
+              // The app shows the warming-up mascot (a GIF) above it
+              meta: { kind: "warmup" },
+            }).save()
           );
 
         res.json({ result: true, season: seasonInfo(savedLeague, user) });

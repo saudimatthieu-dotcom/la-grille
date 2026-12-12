@@ -72,7 +72,8 @@ router.post("/", (req, res) => {
 
     newLeague.save().then((newDoc) => {
       // The chat opens on the warm-up message, until the first grid
-      new Message({ league: newDoc._id, type: "system", text: warmUpText(newDoc.seasonStartsAt as Date) })
+      const text = warmUpText(newDoc.seasonStartsAt as Date);
+      new Message({ league: newDoc._id, type: "system", text, meta: { kind: "warmup" } })
         .save()
         .then(() => res.json({ result: true, league: newDoc }));
     });

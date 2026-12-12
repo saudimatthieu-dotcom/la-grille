@@ -58,6 +58,8 @@ export type ChatMessage = {
   type: "chat" | "system";
   text: string;
   user: { _id: string; username: string; avatar?: string | null } | null;
+  // System messages: what they announce (e.g. "warmup": a new league waiting for its first grid)
+  meta?: { kind?: string } | null;
   createdAt: string;
 };
 
