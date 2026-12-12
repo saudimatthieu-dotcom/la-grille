@@ -14,6 +14,7 @@ import { buildDebrief } from "./debrief";
 import { getSeasonPoints, getWeekPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
 import { formatChallengeWinner } from "./weeklyChallenge";
+import { buildWeeklyEvents } from "./weeklyEvents";
 
 type EventDoc = InstanceType<typeof Event>;
 type LeagueDoc = InstanceType<typeof League>;
@@ -163,25 +164,42 @@ export function postWeeklyRecaps() {
                   meta: { kind: "recap", season: grid.season, week: grid.week },
                 };
 
-                // Then the défi de ligue's winner (the best score of the week), a millisecond later to stay below the recap
-                const winnerText = formatChallengeWinner(grid.week ?? 0, ranking);
-                if (!winnerText) {
-                  return [recap];
-                }
+                const posts: { league: unknown; type: string; text: string; meta: Record<string, unknown> }[] = [recap];
 
-                const winners = ranking.filter((row) => row.rank === 1).map((row) => row.userId);
-                const now = new Date();
-                return [
-                  { ...recap, createdAt: now },
-                  {
+                // Then the défi de ligue's winner (the best score of the week)
+                const winnerText = formatChallengeWinner(grid.week ?? 0, ranking);
+                if (winnerText) {
+                  const winners = ranking.filter((row) => row.rank === 1).map((row) => row.userId);
+                  posts.push({
                     league: league._id,
                     type: "system",
                     text: winnerText,
-                    // winners: for the Maillot vert badge, later
                     meta: { kind: "challengeWinner", season: grid.season, week: grid.week, winners },
-                    createdAt: new Date(now.getTime() + 1),
-                  },
-                ];
+                  });
+                }
+
+                // Then the season ranking's cards: new leader, belle progression, sale semaine (modules/weeklyEvents.ts)
+                const usernames: Record<string, string> = {};
+                users.forEach((user) => {
+                  usernames[String(user._id)] = user.username;
+                });
+                buildWeeklyEvents({
+                  memberIds: members.map((member) => member.userId),
+                  seasonPoints: getSeasonPoints(league),
+                  weekPoints,
+                  usernames,
+                }).forEach((event) =>
+                  posts.push({
+                    league: league._id,
+                    type: "system",
+                    text: event.text,
+                    meta: { kind: event.kind, season: grid.season, week: grid.week, user: event.user, title: event.title, detail: event.detail },
+                  })
+                );
+
+                // One millisecond apart: the chat shows them in this order, under the recap
+                const now = Date.now();
+                return posts.map((post, index) => ({ ...post, createdAt: new Date(now + index) }));
               })
             );
 

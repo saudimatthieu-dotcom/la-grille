@@ -77,8 +77,9 @@ export type ChatMessage = {
   type: "chat" | "system";
   text: string;
   user: { _id: string; username: string; avatar?: string | null } | null;
-  // System messages: what they announce (e.g. "warmup": a new league waiting for its first grid)
-  meta?: { kind?: string } | null;
+  // System messages: what they announce (e.g. "warmup": a new league waiting for its first grid) —
+  // the Monday cards ("leader", "rise", "fall") also send their two lines
+  meta?: { kind?: string; title?: string; detail?: string } | null;
   // Players' messages only (none on the game's logs)
   reactions?: ReactionSummary[];
   createdAt: string;

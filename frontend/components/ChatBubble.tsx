@@ -36,6 +36,13 @@ function challengeQuestion(text: string) {
   return text.replace(/^⭐\s*Nouveau défi de ligue !\s*/, "");
 }
 
+// The Monday cards about the season ranking (backend modules/weeklyEvents.ts): their icon and colour
+const RANKING_CARDS = {
+  leader: { icon: "trophy", color: colors.gold },
+  rise: { icon: "trending-up", color: colors.accent },
+  fall: { icon: "trending-down", color: colors.danger },
+} as const;
+
 // One line of the chat: a system log (centred), or a bubble — with a flag to report what the others write
 export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props) {
   const token = useSelector((state: RootState) => state.user.value.token);
@@ -77,6 +84,20 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
         <View style={[styles.eventCard, styles.winnerCard]}>
           <Ionicons name="trophy" size={30} color={colors.gold} />
           <Text style={[styles.eventText, styles.winnerText]}>{message.text.replace(/^🏆\s*/, "")}</Text>
+        </View>
+      );
+    }
+
+    // Monday, under the recap: a new leader, a belle progression, a sale semaine
+    const rankingCard = RANKING_CARDS[message.meta?.kind as keyof typeof RANKING_CARDS];
+    if (rankingCard && message.meta?.title) {
+      return (
+        <View style={[styles.eventCard, { borderColor: rankingCard.color }]}>
+          <Ionicons name={rankingCard.icon} size={30} color={rankingCard.color} />
+          <View style={styles.eventBody}>
+            <Text style={[styles.eventTitle, { color: rankingCard.color }]}>{message.meta.title}</Text>
+            <Text style={styles.eventText}>{message.meta.detail}</Text>
+          </View>
         </View>
       );
     }

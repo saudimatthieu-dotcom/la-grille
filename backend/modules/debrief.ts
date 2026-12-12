@@ -31,8 +31,8 @@ const SURPRISE_MIN_MEMBERS = 4;
 // One lucky prediction isn't 100 % in a sport
 const BEST_BY_SPORT_MIN_PREDICTIONS = 2;
 
-// 1 + how many members have more points (ties share a rank)
-function rankOf(points: Record<string, number>, memberIds: string[], userId: string) {
+// 1 + how many members have more points (ties share a rank) — also used by the chat's Monday cards (weeklyEvents.ts)
+export function rankOf(points: Record<string, number>, memberIds: string[], userId: string) {
   const mine = points[userId] ?? 0;
   return memberIds.filter((id) => (points[id] ?? 0) > mine).length + 1;
 }
