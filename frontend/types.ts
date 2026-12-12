@@ -50,7 +50,23 @@ export type Prediction = {
 };
 
 // The 3 tabs of a league screen
-export type LeagueTab = "grid" | "ranking" | "chat";
+export type LeagueTab = "grid" | "ranking" | "chat" | "debrief";
+
+// A player as the Debrief shows them
+export type DebriefPlayer = { username: string; avatar: string | null };
+
+// A private league's last week, as GET /debriefs sends it (worked out on Monday)
+export type DebriefData = {
+  season: number;
+  week: number;
+  gridId: string;
+  matchCount: number;
+  champions: (DebriefPlayer & { points: number })[];
+  comeback: (DebriefPlayer & { places: number }) | null;
+  bestBySport: (DebriefPlayer & { sport: string; percent: number; correct: number; total: number })[];
+  perfect: DebriefPlayer[];
+  surprise: (DebriefPlayer & { points: number; rank: number }) | null;
+};
 
 // One line of the league chat — user is null for system logs (sabotage, bouclier)
 // The emoji reactions under a chat message, counted per emoji (GET /messages/league)

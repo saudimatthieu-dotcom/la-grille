@@ -22,9 +22,10 @@ const TABS: { name: LeagueTab; label: string }[] = [
   { name: "grid", label: "Grille" },
   { name: "ranking", label: "Classement" },
   { name: "chat", label: "Chat" },
+  { name: "debrief", label: "Debrief" },
 ];
 
-// The top of a league: name, my rank, points this week, and the Grille / Classement / Chat tabs
+// The top of a league: name, my rank, points this week, and the Grille / Classement / Chat / Debrief tabs
 export default function LeagueHeader({ leagueId, leagueName, active, onTabChange }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const token = useSelector((state: RootState) => state.user.value.token);
@@ -59,7 +60,8 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
   };
 
   // The public league has no chat: only Grille and Classement
-  const tabs = TABS.filter((tab) => !(isPublic && tab.name === "chat")).map((tab) => {
+  // The public league has neither chat nor Debrief
+  const tabs = TABS.filter((tab) => !(isPublic && (tab.name === "chat" || tab.name === "debrief"))).map((tab) => {
     const isActive = tab.name === active;
 
     return (
@@ -69,7 +71,10 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
         // Like Semaine / Saison: the same screen shows another tab — the back arrow still leaves the league
         onPress={() => onTabChange(tab.name)}
       >
-        <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{tab.label}</Text>
+        {/* 4 tabs on a small phone: "Classement" shrinks instead of breaking */}
+        <Text style={[styles.tabText, isActive && styles.tabTextActive]} numberOfLines={1} adjustsFontSizeToFit>
+          {tab.label}
+        </Text>
       </TouchableOpacity>
     );
   });
@@ -206,6 +211,7 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     paddingVertical: 10,
+    paddingHorizontal: 4,
     borderRadius: 10,
     alignItems: "center",
   },

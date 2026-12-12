@@ -23,6 +23,7 @@ import messagesRouter from "./routes/messages";
 import picksRouter from "./routes/picks";
 import adsRouter from "./routes/ads";
 import legalRouter from "./routes/legal";
+import debriefsRouter from "./routes/debriefs";
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.use("/leagues", seasonsRouter);
 app.use("/grids", gridsRouter);
 app.use("/predictions", predictionsRouter);
 app.use("/predictions", resultsRouter);
+app.use("/debriefs", debriefsRouter);
 app.use("/admin", adminRouter);
 app.use("/admin", adminPlayersRouter);
 app.use("/admin", adminReportsRouter);

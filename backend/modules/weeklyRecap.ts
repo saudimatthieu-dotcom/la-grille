@@ -1,3 +1,4 @@
+import Debrief from "../models/debriefs";
 import Event from "../models/events";
 import Grid from "../models/grids";
 import League from "../models/leagues";
@@ -6,11 +7,40 @@ import Prediction from "../models/predictions";
 import User from "../models/users";
 import { getWeekStart } from "./getWeek";
 import { findWeekPicks, leagueEvents } from "./selections";
-import { getWeekPoints } from "./leaguePoints";
+import { buildDebrief } from "./debrief";
+import { getSeasonPoints, getWeekPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
 import { formatChallengeWinner } from "./weeklyChallenge";
 
 type EventDoc = InstanceType<typeof Event>;
+type LeagueDoc = InstanceType<typeof League>;
+type PredictionDoc = InstanceType<typeof Prediction>;
+type GridRef = { _id: unknown; season?: number | null; week?: number | null };
+
+// Works out and keeps the league's Debrief of that week (modules/debrief.ts) — once per league and week:
+// running it again replaces it
+function saveDebrief(league: LeagueDoc, grid: GridRef, events: EventDoc[], weekPoints: Record<string, number>, predictions: PredictionDoc[]) {
+  const debrief = buildDebrief({
+    memberIds: league.members.map((member) => String(member.user)),
+    // Scored up to this week: the next week's matches only start on Wednesday
+    seasonPoints: getSeasonPoints(league),
+    weekPoints,
+    events: events
+      .filter((event) => event.status !== "cancelled")
+      .map((event) => ({ id: String(event._id), sport: event.sport ?? "" })),
+    predictions: predictions.map((prediction) => ({
+      user: String(prediction.user),
+      event: String(prediction.event),
+      points: prediction.points ?? null,
+    })),
+  });
+
+  return Debrief.updateOne(
+    { league: league._id, season: grid.season, week: grid.week },
+    { $set: { ...debrief, grid: grid._id } },
+    { upsert: true }
+  );
+}
 
 // Beyond that, the message would be too long for the chat
 const RECAP_MAX_PLAYERS = 10;
@@ -67,11 +97,17 @@ export function postWeeklyRecaps() {
                 leagueEvents(league, grid),
                 getWeekPoints(league, grid.season ?? 0, grid.week ?? 0),
                 User.find({ _id: { $in: league.members.map((member) => member.user) } }),
-              ]).then(([events, weekPoints, users]) => {
+                Prediction.find({ grid: grid._id, league: league._id }),
+              ]).then(async ([events, weekPoints, users, predictions]) => {
                 // A league that had no match this week (none of its type, none picked) has nothing to sum up
                 if (events.length === 0) {
                   return null;
                 }
+
+                // The Debrief tab's week — a failure there never blocks the recap
+                await saveDebrief(league, grid, events, weekPoints, predictions).catch((error) =>
+                  console.log("Debrief failed:", error)
+                );
 
                 const members = users.map((user) => ({ userId: String(user._id), username: user.username }));
                 const ranking = buildRanking(members, weekPoints);

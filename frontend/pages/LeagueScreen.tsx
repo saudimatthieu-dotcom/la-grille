@@ -5,6 +5,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../App";
 import type { LeagueTab } from "../types";
 import LeagueChat from "../components/LeagueChat";
+import LeagueDebrief from "../components/LeagueDebrief";
 import LastGridButton from "../components/LastGridButton";
 import LeagueHeader from "../components/LeagueHeader";
 import LeagueRanking from "../components/LeagueRanking";
@@ -47,6 +48,12 @@ export default function LeagueScreen({ route }: Props) {
 
       {/* No ScrollView around the chat: it has its own, with the input fixed at the bottom */}
       {tab === "chat" && <LeagueChat leagueId={leagueId} onOpenGrid={() => setTab("grid")} />}
+
+      {tab === "debrief" && (
+        <ScrollView contentContainerStyle={styles.content}>
+          <LeagueDebrief leagueId={leagueId} leagueName={leagueName} />
+        </ScrollView>
+      )}
     </KeyboardAvoidingView>
   );
 }
