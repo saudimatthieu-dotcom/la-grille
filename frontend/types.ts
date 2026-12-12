@@ -53,6 +53,9 @@ export type Prediction = {
 export type LeagueTab = "grid" | "ranking" | "chat";
 
 // One line of the league chat — user is null for system logs (sabotage, bouclier)
+// The emoji reactions under a chat message, counted per emoji (GET /messages/league)
+export type ReactionSummary = { emoji: string; count: number; mine: boolean };
+
 export type ChatMessage = {
   _id: string;
   type: "chat" | "system";
@@ -60,6 +63,8 @@ export type ChatMessage = {
   user: { _id: string; username: string; avatar?: string | null } | null;
   // System messages: what they announce (e.g. "warmup": a new league waiting for its first grid)
   meta?: { kind?: string } | null;
+  // Players' messages only (none on the game's logs)
+  reactions?: ReactionSummary[];
   createdAt: string;
 };
 

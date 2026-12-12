@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -9,6 +9,8 @@ import { splitTacticText } from "../config/bonuses";
 import type { ChatMessage } from "../types";
 import Avatar from "./Avatar";
 import Mascot from "./Mascot";
+import MessageReactions from "./MessageReactions";
+import ReactionPicker from "./ReactionPicker";
 import TacticIcon from "./TacticIcon";
 import { reportMessage } from "../data/messages";
 
@@ -25,6 +27,8 @@ type Props = {
   isMe: boolean;
   // The défi de ligue's "Participer" button
   onOpenGrid?: () => void;
+  // An emoji on this message (a player's message only)
+  onReact?: (emoji: string) => void;
 };
 
 // "⭐ Nouveau défi de ligue ! Qui fera…" → "Qui fera…": the card shows its own star and title
@@ -33,13 +37,15 @@ function challengeQuestion(text: string) {
 }
 
 // One line of the chat: a system log (centred), or a bubble — with a flag to report what the others write
-export default function ChatBubble({ message, isMe, onOpenGrid }: Props) {
+export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props) {
   const token = useSelector((state: RootState) => state.user.value.token);
 
   // Choosing a reason is open, then the report is sent, then the flag says thanks
   const [isChoosing, setIsChoosing] = useState(false);
   const [isReported, setIsReported] = useState(false);
   const [error, setError] = useState("");
+  // The emoji bar, opened by a long press on the bubble
+  const [isPicking, setIsPicking] = useState(false);
 
   // System logs (sabotage, bouclier) are centred, like an announcement
   if (message.type === "system") {
@@ -122,11 +128,16 @@ export default function ChatBubble({ message, isMe, onOpenGrid }: Props) {
     <View>
       <View style={[styles.messageRow, isMe && styles.messageRowMe]}>
         {!isMe && <Avatar avatar={message.user?.avatar} username={message.user?.username} size={30} />}
-        <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleOther]}>
+        {/* Long press: react with an emoji, like WhatsApp */}
+        <Pressable
+          style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleOther]}
+          onLongPress={() => onReact && setIsPicking(true)}
+          delayLongPress={300}
+        >
           {!isMe && <Text style={styles.author}>{message.user?.username}</Text>}
           <Text style={[styles.text, isMe && styles.textMe]}>{message.text}</Text>
           <Text style={[styles.time, isMe && styles.timeMe]}>{time}</Text>
-        </View>
+        </Pressable>
         {/* Nobody reports their own message */}
         {!isMe && (
           <TouchableOpacity
@@ -143,6 +154,20 @@ export default function ChatBubble({ message, isMe, onOpenGrid }: Props) {
           </TouchableOpacity>
         )}
       </View>
+
+      {onReact && (
+        <MessageReactions reactions={message.reactions ?? []} isMe={isMe} onToggle={(emoji) => onReact(emoji)} />
+      )}
+
+      {isPicking && onReact && (
+        <ReactionPicker
+          onPick={(emoji) => {
+            setIsPicking(false);
+            onReact(emoji);
+          }}
+          onClose={() => setIsPicking(false)}
+        />
+      )}
 
       {isChoosing && (
         <View style={styles.reasons}>

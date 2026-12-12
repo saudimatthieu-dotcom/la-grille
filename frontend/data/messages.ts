@@ -20,6 +20,11 @@ export function reportMessage(messageId: string, body: { token: Token; reason: s
   return send("POST", `/messages/report/${messageId}`, body);
 }
 
+// React to a message with an emoji — the same one again removes it. Answers with the message's reactions, counted
+export function reactToMessage(messageId: string, body: { token: Token; emoji: string }) {
+  return send("POST", `/messages/react/${messageId}`, body);
+}
+
 // The bell of one league's chat
 export function saveChatNotifications(leagueId: string, body: { token: Token; enabled: boolean }) {
   return send("PUT", `/messages/league/${leagueId}/notifications`, body);

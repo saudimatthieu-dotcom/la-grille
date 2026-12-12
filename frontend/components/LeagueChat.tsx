@@ -8,7 +8,7 @@ import type { RootState } from "../App";
 import { colors } from "../config/theme";
 import type { ChatMessage } from "../types";
 import ChatBubble from "./ChatBubble";
-import { loadLeagueMessages, saveChatNotifications, sendMessage } from "../data/messages";
+import { loadLeagueMessages, reactToMessage, saveChatNotifications, sendMessage } from "../data/messages";
 
 type Props = {
   leagueId: string;
@@ -70,6 +70,30 @@ export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
       .catch(() => setError("Impossible de contacter le serveur"));
   };
 
+  // An emoji on a message (long press, or a tap on a counter): the server answers with the new counters
+  const handleReact = (messageId: string, emoji: string) => {
+    setError("");
+
+    reactToMessage(messageId, { token, emoji })
+      .then((data) => {
+        if (!data.result) {
+          // The server's two refusals a player can meet, in French
+          const messagesFr: Record<string, string> = {
+            "Not an emoji": "Choisis un seul émoji.",
+            "Message not found": "On ne peut pas réagir à ce message.",
+          };
+          setError(messagesFr[data.error] ?? data.error);
+          return;
+        }
+
+        // Functional update: the 10-second reload may have replaced the list meanwhile
+        setMessages((current) =>
+          current.map((message) => (message._id === messageId ? { ...message, reactions: data.reactions } : message))
+        );
+      })
+      .catch(() => setError("Impossible de contacter le serveur"));
+  };
+
   // Switches this league's chat push on/off — shown at once, put back if the server refuses
   const toggleNotifications = () => {
     if (chatNotifications === null) {
@@ -99,6 +123,7 @@ export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
       message={message}
       isMe={message.user?.username === username}
       onOpenGrid={onOpenGrid}
+      onReact={(emoji) => handleReact(message._id, emoji)}
     />
   ));
 

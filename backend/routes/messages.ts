@@ -8,6 +8,7 @@ import User from "../models/users";
 import { checkBody } from "../modules/checkBody";
 import { notifyChat } from "../modules/chatPush";
 import { findBannedWord } from "../modules/moderation";
+import { isEmoji, summarizeReactions, toggleReaction } from "../modules/reactions";
 import { PRIVATE_CATEGORIES, PUBLIC_CATEGORIES } from "../config/bannedWords";
 
 const router = express.Router();
@@ -64,10 +65,19 @@ router.get("/league/:leagueId/:token", (req, res) => {
         // My bell in the Chat tab: do I get a push for each message of this league?
         const me = context.league.members.find((member) => member.user?.equals(context.user._id));
 
-        // A message hidden by an admin is sent without its text
-        const shown = messages.reverse().map((message) =>
-          message.hidden ? { ...message.toObject(), text: "Message supprimé par la modération." } : message
-        );
+        const userId = String(context.user._id);
+
+        // A message hidden by an admin is sent without its text (nor its reactions).
+        // The reactions are sent counted per emoji, with mine flagged — never who picked what
+        const shown = messages.reverse().map((message) => {
+          const object = message.toObject();
+
+          if (message.hidden) {
+            return { ...object, text: "Message supprimé par la modération.", reactions: [] };
+          }
+
+          return { ...object, reactions: summarizeReactions(object.reactions ?? [], userId) };
+        });
 
         res.json({ result: true, messages: shown, chatNotifications: me?.chatNotifications !== false });
       });
@@ -171,6 +181,48 @@ router.post("/report/:messageId", (req, res) => {
   });
 });
 
+// POST /messages/react/:messageId — react to a player's message with any emoji (one per player: the same emoji again
+// removes it). Gives back the message's reactions, counted
+router.post("/react/:messageId", (req, res) => {
+  if (!checkBody(req.body, ["token", "emoji"])) {
+    res.json({ result: false, error: "Missing or empty fields" });
+    return;
+  }
+
+  if (!mongoose.isValidObjectId(req.params.messageId)) {
+    res.json({ result: false, error: "Invalid message id" });
+    return;
+  }
+
+  if (!isEmoji(req.body.emoji)) {
+    res.json({ result: false, error: "Not an emoji" });
+    return;
+  }
+
+  Message.findById(req.params.messageId).then((message) => {
+    // Players react to what players wrote, not to the game's logs — and not to a message the moderation hid
+    if (!message || message.type !== "chat" || message.hidden) {
+      res.json({ result: false, error: "Message not found" });
+      return;
+    }
+
+    checkMember(req.body.token, String(message.league)).then((context) => {
+      if ("error" in context) {
+        res.json({ result: false, error: context.error });
+        return;
+      }
+
+      const userId = String(context.user._id);
+      const { reactions } = toggleReaction(message.reactions, userId, req.body.emoji);
+
+      // Saved as a whole: two quick taps in a row simply keep the last one
+      Message.updateOne({ _id: message._id }, { $set: { reactions } }).then(() => {
+        res.json({ result: true, reactions: summarizeReactions(reactions, userId) });
+      });
+    });
+  });
+});
+
 // POST /messages/league/:leagueId — send a chat message
 router.post("/league/:leagueId", (req, res) => {
   if (!checkBody(req.body, ["token", "text"])) {
@@ -206,7 +258,7 @@ router.post("/league/:leagueId", (req, res) => {
 
     newMessage.save().then((savedMessage) => {
       savedMessage.populate("user", "username avatar").then((populatedMessage) => {
-        res.json({ result: true, message: populatedMessage });
+        res.json({ result: true, message: { ...populatedMessage.toObject(), reactions: [] } });
       });
 
       // After answering: the sender doesn't wait for the pushes, and a push failure never loses the message

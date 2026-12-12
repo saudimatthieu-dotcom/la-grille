@@ -8,6 +8,17 @@ const messageSchema = new mongoose.Schema({
   // An admin hid it after a report: the text is kept (evidence), but the players only see a notice
   hidden: { type: Boolean, default: false },
   meta: mongoose.Schema.Types.Mixed,
+  // Emoji reactions, like WhatsApp: one per player (modules/reactions.ts)
+  reactions: {
+    type: [
+      {
+        _id: false,
+        user: { type: mongoose.Schema.Types.ObjectId, ref: "users" },
+        emoji: String,
+      },
+    ],
+    default: [],
+  },
   createdAt: { type: Date, default: Date.now },
 });
 
