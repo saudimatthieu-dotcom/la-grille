@@ -33,6 +33,23 @@ export function formatTime(date: string) {
   });
 }
 
+// The chat's times, like the client's mockup: "Aujourd'hui à 09:17", "Hier à 18:42", "lun. 14 déc. à 18:42"
+export function formatChatTime(date: string, now = new Date()) {
+  const value = new Date(date);
+  const dayStart = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+  const daysAgo = Math.round((dayStart(now) - dayStart(value)) / (24 * 60 * 60 * 1000));
+
+  if (daysAgo === 0) {
+    return `Aujourd'hui à ${formatTime(date)}`;
+  }
+
+  if (daysAgo === 1) {
+    return `Hier à ${formatTime(date)}`;
+  }
+
+  return `${formatDay(date)} à ${formatTime(date)}`;
+}
+
 // TheSportsDB often gives no time for tennis: the date then comes at 00:00 UTC
 export function isTimeUnknown(sport: string, date: string) {
   const value = new Date(date);

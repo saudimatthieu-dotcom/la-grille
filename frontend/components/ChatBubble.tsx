@@ -13,6 +13,7 @@ import MessageReactions from "./MessageReactions";
 import ReactionPicker from "./ReactionPicker";
 import TacticIcon from "./TacticIcon";
 import { reportMessage } from "../data/messages";
+import { formatChatTime } from "../utils/format";
 
 // The reasons a player can give (same keys as backend models/reports.ts)
 const REPORT_REASONS = [
@@ -37,10 +38,11 @@ function challengeQuestion(text: string) {
 }
 
 // The Monday cards about the season ranking (backend modules/weeklyEvents.ts): their icon and colour
+// and the mascot on the right, like the client's mockup (ours: the green one)
 const RANKING_CARDS = {
-  leader: { icon: "trophy", color: colors.gold },
-  rise: { icon: "trending-up", color: colors.accent },
-  fall: { icon: "trending-down", color: colors.danger },
+  leader: { icon: "trophy", color: colors.gold, mascot: "cup" },
+  rise: { icon: "trending-up", color: colors.accent, mascot: "results" },
+  fall: { icon: "trending-down", color: colors.danger, mascot: "sad" },
 } as const;
 
 // One line of the chat: a system log (centred), or a bubble — with a flag to report what the others write
@@ -58,6 +60,7 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
   if (message.type === "system") {
     // A bonus or a sabotage: its neon icon in place of the emoji the text starts with
     const { kind, text: systemText } = splitTacticText(message.text);
+    const cardTime = <Text style={styles.cardTime}>{formatChatTime(message.createdAt)}</Text>;
 
     // The défi de ligue, posted on Tuesday with the grid: a card with its "Participer" button
     if (message.meta?.kind === "challenge") {
@@ -65,6 +68,7 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
         <View style={[styles.eventCard, styles.challengeCard]}>
           <Ionicons name="star-outline" size={30} color={colors.accent} />
           <View style={styles.eventBody}>
+            {cardTime}
             <Text style={styles.eventTitle}>Nouveau défi de ligue !</Text>
             <Text style={styles.eventText}>{challengeQuestion(message.text)}</Text>
           </View>
@@ -83,7 +87,10 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
       return (
         <View style={[styles.eventCard, styles.winnerCard]}>
           <Ionicons name="trophy" size={30} color={colors.gold} />
-          <Text style={[styles.eventText, styles.winnerText]}>{message.text.replace(/^🏆\s*/, "")}</Text>
+          <View style={styles.eventBody}>
+            {cardTime}
+            <Text style={[styles.eventText, styles.winnerText]}>{message.text.replace(/^🏆\s*/, "")}</Text>
+          </View>
         </View>
       );
     }
@@ -95,9 +102,11 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
         <View style={[styles.eventCard, { borderColor: rankingCard.color }]}>
           <Ionicons name={rankingCard.icon} size={30} color={rankingCard.color} />
           <View style={styles.eventBody}>
+            {cardTime}
             <Text style={[styles.eventTitle, { color: rankingCard.color }]}>{message.meta.title}</Text>
             <Text style={styles.eventText}>{message.meta.detail}</Text>
           </View>
+          <Mascot pose={rankingCard.mascot} size={64} />
         </View>
       );
     }
@@ -150,7 +159,7 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
     </TouchableOpacity>
   );
 
-  const time = new Date(message.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const time = formatChatTime(message.createdAt);
 
   const reasonButtons = REPORT_REASONS.map((reason) => (
     <TouchableOpacity key={reason.value} style={styles.reason} onPress={() => handleReport(reason.value)}>
@@ -161,7 +170,12 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
   return (
     <View>
       <View style={[styles.messageRow, isMe && styles.messageRowMe]}>
-        {!isMe && <Avatar avatar={message.user?.avatar} username={message.user?.username} size={30} />}
+        {/* The others' avatar, bigger and ringed in green (client's mockup) */}
+        {!isMe && (
+          <View style={styles.avatarRing}>
+            <Avatar avatar={message.user?.avatar} username={message.user?.username} size={38} />
+          </View>
+        )}
         {/* My message: the emoji button on its left */}
         {isMe && reactButton}
         {/* A tap or a long press (like WhatsApp) opens the emojis — Julien didn't find the long press alone */}
@@ -171,9 +185,17 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
           onLongPress={openPicker}
           delayLongPress={300}
         >
-          {!isMe && <Text style={styles.author}>{message.user?.username}</Text>}
+          {/* The others' messages: name on the left, time on the right — mine: the time under the text */}
+          {!isMe && (
+            <View style={styles.bubbleTop}>
+              <Text style={styles.author} numberOfLines={1}>
+                {message.user?.username}
+              </Text>
+              <Text style={styles.time}>{time}</Text>
+            </View>
+          )}
           <Text style={[styles.text, isMe && styles.textMe]}>{message.text}</Text>
-          <Text style={[styles.time, isMe && styles.timeMe]}>{time}</Text>
+          {isMe && <Text style={[styles.time, styles.timeMe]}>{time}</Text>}
         </Pressable>
         {!isMe && reactButton}
         {/* Nobody reports their own message */}
@@ -317,10 +339,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     ...tileShadow,
   },
+  avatarRing: {
+    alignSelf: "flex-start",
+    borderColor: colors.accent,
+    borderWidth: 2,
+    borderRadius: 22,
+    padding: 1,
+  },
+  bubbleTop: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 10,
+    marginBottom: 2,
+  },
   author: {
+    flexShrink: 1,
     color: colors.accent,
     fontSize: 12,
     fontWeight: "800",
+  },
+  cardTime: {
+    color: colors.muted,
+    fontSize: 11,
     marginBottom: 2,
   },
   text: {
@@ -331,12 +371,13 @@ const styles = StyleSheet.create({
     color: colors.bg,
   },
   time: {
+    marginLeft: "auto",
     color: colors.muted,
     fontSize: 11,
-    marginTop: 2,
-    alignSelf: "flex-end",
   },
   timeMe: {
+    marginTop: 2,
+    alignSelf: "flex-end",
     color: colors.bg,
   },
   reasons: {

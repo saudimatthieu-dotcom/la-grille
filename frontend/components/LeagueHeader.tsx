@@ -18,11 +18,12 @@ type Props = {
   onTabChange: (tab: LeagueTab) => void;
 };
 
-const TABS: { name: LeagueTab; label: string }[] = [
-  { name: "grid", label: "Grille" },
-  { name: "ranking", label: "Classement" },
-  { name: "chat", label: "Chat" },
-  { name: "debrief", label: "Debrief" },
+// Each tab's icon, like the client's mockup
+const TABS: { name: LeagueTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { name: "grid", label: "Grille", icon: "grid-outline" },
+  { name: "ranking", label: "Classement", icon: "stats-chart" },
+  { name: "chat", label: "Chat", icon: "chatbubble-ellipses" },
+  { name: "debrief", label: "Debrief", icon: "mic" },
 ];
 
 // The top of a league: name, my rank, points this week, and the Grille / Classement / Chat / Debrief tabs
@@ -32,6 +33,8 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
   const username = useSelector((state: RootState) => state.user.value.username);
 
   const [stats, setStats] = useState<{ rank: number; total: number; weekPoints: number } | null>(null);
+  // Under the name: "8 membres • 1 420 pts" — the league's points, every member's season added up
+  const [league, setLeague] = useState<{ members: number; points: number } | null>(null);
   const [isPublic, setIsPublic] = useState(false);
   // The code friends type to join (null for the public league)
   const [code, setCode] = useState<string | null>(null);
@@ -47,6 +50,10 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
         setIsPublic(data.isPublic);
         setCode(data.code ?? null);
         setIsOwner(Boolean(data.isOwner));
+        setLeague({
+          members: data.ranking.length,
+          points: data.ranking.reduce((sum: number, row: { points: number }) => sum + row.points, 0),
+        });
         const me = data.ranking.find((row: { username: string }) => row.username === username);
         if (me) {
           setStats({ rank: me.rank, total: data.ranking.length, weekPoints: me.weekPoints });
@@ -112,6 +119,7 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
         // Like Semaine / Saison: the same screen shows another tab — the back arrow still leaves the league
         onPress={() => onTabChange(tab.name)}
       >
+        <Ionicons name={tab.icon} size={15} color={isActive ? colors.bg : colors.muted} />
         {/* 4 tabs on a small phone: "Classement" shrinks instead of breaking */}
         <Text style={[styles.tabText, isActive && styles.tabTextActive]} numberOfLines={1} adjustsFontSizeToFit>
           {tab.label}
@@ -126,13 +134,17 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </TouchableOpacity>
+        <View style={styles.trophy}>
+          <Ionicons name="trophy" size={24} color={colors.accent} />
+        </View>
         <View style={styles.titleBody}>
           <Text style={styles.title} numberOfLines={1}>
             {leagueName.toUpperCase()}
           </Text>
-          {stats && (
-            <Text style={styles.rank}>
-              {ordinal(stats.rank)} / {stats.total}
+          {league && (
+            <Text style={styles.rank} numberOfLines={1}>
+              {league.members} membre{league.members > 1 ? "s" : ""} • {league.points.toLocaleString("fr-FR")} pts
+              {stats ? ` • ${ordinal(stats.rank)}` : ""}
             </Text>
           )}
         </View>
@@ -181,6 +193,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     marginBottom: 14,
+  },
+  trophy: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderColor: colors.accent,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   titleBody: {
     flex: 1,
@@ -257,6 +278,9 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 4,
     paddingVertical: 10,
     paddingHorizontal: 4,
     borderRadius: 10,
@@ -265,7 +289,9 @@ const styles = StyleSheet.create({
   tabActive: {
     backgroundColor: colors.accent,
   },
+  // flexShrink: next to its icon, the label can shrink (adjustsFontSizeToFit)
   tabText: {
+    flexShrink: 1,
     color: colors.muted,
     fontSize: 14,
     fontWeight: "800",

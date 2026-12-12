@@ -6,6 +6,8 @@ const POSES = {
   warmup: require("../assets/mascots/warmup.gif"),
   // The commentator at his desk ("LIVE"), on top of the Debrief (client's, 2026-12-12)
   commentator: require("../assets/mascots/commentator.png"),
+  // A bad week: the plain mascot, frowning with a sweat drop (made from default.png, 2026-12-12)
+  sad: require("../assets/mascots/sad.png"),
   default: require("../assets/mascots/default.png"),
   cup: require("../assets/mascots/cup.png"),
   results: require("../assets/mascots/results.png"),
