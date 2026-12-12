@@ -116,6 +116,19 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
       .catch(() => setError("Impossible de contacter le serveur"));
   };
 
+  const openPicker = () => {
+    if (onReact) {
+      setIsPicking(!isPicking);
+    }
+  };
+
+  // A small smiley next to the bubble: the visible way to react
+  const reactButton = onReact && (
+    <TouchableOpacity onPress={openPicker} hitSlop={10} accessibilityLabel="Réagir avec un émoji">
+      <Ionicons name="happy-outline" size={18} color={isPicking ? colors.accent : colors.muted} />
+    </TouchableOpacity>
+  );
+
   const time = new Date(message.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
   const reasonButtons = REPORT_REASONS.map((reason) => (
@@ -128,16 +141,20 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
     <View>
       <View style={[styles.messageRow, isMe && styles.messageRowMe]}>
         {!isMe && <Avatar avatar={message.user?.avatar} username={message.user?.username} size={30} />}
-        {/* Long press: react with an emoji, like WhatsApp */}
+        {/* My message: the emoji button on its left */}
+        {isMe && reactButton}
+        {/* A tap or a long press (like WhatsApp) opens the emojis — Julien didn't find the long press alone */}
         <Pressable
           style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleOther]}
-          onLongPress={() => onReact && setIsPicking(true)}
+          onPress={openPicker}
+          onLongPress={openPicker}
           delayLongPress={300}
         >
           {!isMe && <Text style={styles.author}>{message.user?.username}</Text>}
           <Text style={[styles.text, isMe && styles.textMe]}>{message.text}</Text>
           <Text style={[styles.time, isMe && styles.timeMe]}>{time}</Text>
         </Pressable>
+        {!isMe && reactButton}
         {/* Nobody reports their own message */}
         {!isMe && (
           <TouchableOpacity
