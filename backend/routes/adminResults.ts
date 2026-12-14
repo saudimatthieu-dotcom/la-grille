@@ -73,4 +73,38 @@ router.put("/results/:eventId", (req, res) => {
   });
 });
 
+// The scores the sports APIs don't give (handball, a status they never close…): an admin enters them by hand
+
+// The sports whose result is a score: not the podium races, not tennis (its result is a winner)
+const NOT_SCORE_SPORTS = [...PODIUM_SPORTS, "tennis" as const];
+
+// A match is over 2 hours after it starts: from there, a missing result is a problem
+const MATCH_LENGTH_MS = 2 * 60 * 60 * 1000;
+
+// A team match already played and still without a result
+function waitingMatches() {
+  return {
+    sport: { $nin: NOT_SCORE_SPORTS },
+    status: "scheduled" as const,
+    startsAt: { $lt: new Date(Date.now() - MATCH_LENGTH_MS) },
+  };
+}
+
+// GET /admin/scores/:token — the team matches waiting for a score, oldest first
+router.get("/scores/:token", (req, res) => {
+  findAdminUser(req.params.token).then((admin) => {
+    if (!admin) {
+      res.json({ result: false, error: "Forbidden" });
+      return;
+    }
+
+    Event.find(waitingMatches())
+      .sort({ startsAt: 1 })
+      .limit(50)
+      .then((events) => {
+        res.json({ result: true, events });
+      });
+  });
+});
+
 export default router;
