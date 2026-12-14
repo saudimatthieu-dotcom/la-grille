@@ -16,10 +16,36 @@ type ApiResponse = {
   MRData: { RaceTable: { Races: ApiRace[] } };
 };
 
-function getRaces(path: string) {
+// The API sometimes fails for a moment (too many calls, a restart): one more try after this pause
+const RETRY_DELAY_MS = 5000;
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// An error page or a JSON without the race list is an error, not "no race": an empty list is a valid answer
+function getRacesOnce(path: string) {
   return fetch(`${BASE_URL}/${path}`)
-    .then((response) => response.json() as Promise<ApiResponse>)
-    .then((data) => data.MRData.RaceTable.Races);
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`Jolpica answered ${response.status} for ${path}`);
+      }
+
+      return response.json() as Promise<Partial<ApiResponse> | null>;
+    })
+    .then((data) => {
+      const races = data?.MRData?.RaceTable?.Races;
+
+      if (!Array.isArray(races)) {
+        throw new Error(`Jolpica gave no race list for ${path}`);
+      }
+
+      return races;
+    });
+}
+
+function getRaces(path: string) {
+  return getRacesOnce(path).catch(() => wait(RETRY_DELAY_MS).then(() => getRacesOnce(path)));
 }
 
 // Every Grand Prix from now to "until", with the drivers of the last race as participants
