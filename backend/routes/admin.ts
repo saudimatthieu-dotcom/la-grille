@@ -24,6 +24,9 @@ import type { NotificationKind } from "../modules/sendPush";
 import { notifyClosingSoon, notifyNewGrid, notifyResults } from "../modules/gamePush";
 import { postWeeklyChallenges } from "../modules/weeklyChallenge";
 import { awardScoringBadges } from "../modules/badges";
+import { MATCH_LENGTH_MS } from "../modules/matchTimes";
+import { findStuckMatches } from "../modules/stuckMatches";
+import Selection from "../models/selections";
 
 const router = express.Router();
 
@@ -51,8 +54,6 @@ function sendImport(res: express.Response) {
 // At most this many matches per call: TheSportsDB's free key allows 30 calls a minute (2.1 s pause before each),
 // and cron-job.org waits 30 s for the answer → 12 × 2.1 s ≈ 25 s. Called every hour: 288 matches a day
 const RESULTS_PER_CALL = 12;
-// A match is looked up 2 h after kick-off: before that it's still being played
-const MATCH_LENGTH_MS = 2 * 60 * 60 * 1000;
 
 function fetchResult(event: InstanceType<typeof Event>): Promise<Result | null> {
   const externalId = event.externalId ?? "";
@@ -87,8 +88,19 @@ router.post("/sync-results", async (req, res) => {
   const filter = { status: "scheduled" as const, startsAt: { $lt: new Date(Date.now() - MATCH_LENGTH_MS) } };
 
   try {
-    // Newest first: an old match that never gets a result (postponed…) never blocks the others
-    const events = await Event.find(filter).sort({ startsAt: -1 }).limit(RESULTS_PER_CALL);
+    // The matches of a grid come first, oldest first: the Debrief waits for each of them
+    const pickedIds = await Selection.distinct("events");
+    const pickedEvents = await Event.find({ ...filter, _id: { $in: pickedIds } })
+      .sort({ startsAt: 1 })
+      .limit(RESULTS_PER_CALL);
+    // Then the others, newest first: an old match that never gets a result (postponed…) never blocks the rest.
+    // limit(0) would mean "no limit": with no place left, no query
+    const freePlaces = RESULTS_PER_CALL - pickedEvents.length;
+    const otherEvents =
+      freePlaces > 0
+        ? await Event.find({ ...filter, _id: { $nin: pickedIds } }).sort({ startsAt: -1 }).limit(freePlaces)
+        : [];
+    const events = [...pickedEvents, ...otherEvents];
     let finished = 0;
     let failed = 0;
 
@@ -112,14 +124,15 @@ router.post("/sync-results", async (req, res) => {
     }
 
     const waiting = await Event.countDocuments(filter);
+    const stuck = await findStuckMatches(pickedIds);
 
     // Every call failed: the API itself is down (or the key is dead) — cron-job.org should show it
     if (events.length > 0 && failed === events.length) {
-      res.json({ result: false, error: "Sports API unavailable", waiting });
+      res.json({ result: false, error: "Sports API unavailable", waiting, stuck });
       return;
     }
 
-    res.json({ result: true, checked: events.length, finished, failed, waiting });
+    res.json({ result: true, checked: events.length, finished, failed, waiting, stuck });
   } catch {
     res.json({ result: false, error: "Database unavailable" });
   }
