@@ -7,7 +7,7 @@ import { parseCyclingPodium, type ResultRow } from "../modules/parseCyclingPodiu
 
 const BASE_URL = "https://www.thesportsdb.com/api/v1/json";
 const API_KEY = process.env.THESPORTSDB_KEY || "123";
-const FINISHED_STATUSES = ["FT", "AOT", "AET", "PEN", "Match Finished"];
+const FINISHED_STATUSES = ["FT", "AOT", "AET", "PEN", "AP", "Match Finished"];
 const CALL_GAP_MS = 2100;
 const MAX_ROUNDS = 6;
 
