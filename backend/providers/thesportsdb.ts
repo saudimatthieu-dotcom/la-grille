@@ -223,13 +223,13 @@ export function fetchEventResult(externalId: string) {
     .then((events) => {
       const event = events[0];
 
-      if (
-        !event ||
-        !event.strStatus ||
-        !FINISHED_STATUSES.includes(event.strStatus) ||
-        event.intHomeScore === null ||
-        event.intAwayScore === null
-      ) {
+      if (!event || !event.strStatus || event.intHomeScore === null || event.intAwayScore === null) {
+        return null;
+      }
+
+      // A score with a status we don't know: maybe a new "finished" code (like "AP" was), seen in the Render logs
+      if (!FINISHED_STATUSES.includes(event.strStatus)) {
+        console.log(`Event ${externalId}: status "${event.strStatus}" has a score but isn't a finished status`);
         return null;
       }
 

@@ -1,4 +1,4 @@
-import { callApi, fetchEventsUntil } from "./thesportsdb";
+import { callApi, fetchEventResult, fetchEventsUntil } from "./thesportsdb";
 
 // A fake answer of the API: status, headers and the JSON body
 function answer(status: number, body: object = {}, headers: Record<string, string> = {}) {
@@ -185,5 +185,59 @@ describe("fetchEventsUntil — cycling", () => {
 
     expect((await result).map((event) => event.externalId)).toEqual(["1", "2"]);
     expect(global.fetch).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("fetchEventResult", () => {
+  const originalFetch = global.fetch;
+  const match = (strStatus: string | null, intHomeScore: string | null, intAwayScore: string | null) =>
+    answer(200, { events: [{ idEvent: "1", strStatus, intHomeScore, intAwayScore }] });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    global.fetch = originalFetch;
+  });
+
+  it("gives the score of a finished match", async () => {
+    global.fetch = jest.fn().mockResolvedValue(match("FT", "2", "1"));
+
+    const result = fetchEventResult("1");
+    await jest.advanceTimersByTimeAsync(5000);
+
+    expect(await result).toEqual({ homeScore: 2, awayScore: 1 });
+  });
+
+  it("accepts AP, the NHL status after a shootout", async () => {
+    global.fetch = jest.fn().mockResolvedValue(match("AP", "4", "3"));
+
+    const result = fetchEventResult("1");
+    await jest.advanceTimersByTimeAsync(5000);
+
+    expect(await result).toEqual({ homeScore: 4, awayScore: 3 });
+  });
+
+  it("gives null for a match not started", async () => {
+    global.fetch = jest.fn().mockResolvedValue(match("NS", null, null));
+
+    const result = fetchEventResult("1");
+    await jest.advanceTimersByTimeAsync(5000);
+
+    expect(await result).toBeNull();
+  });
+
+  it("logs an unknown status that comes with a score", async () => {
+    const log = jest.spyOn(console, "log").mockImplementation(() => {});
+    global.fetch = jest.fn().mockResolvedValue(match("XYZ", "1", "0"));
+
+    const result = fetchEventResult("1");
+    await jest.advanceTimersByTimeAsync(5000);
+
+    expect(await result).toBeNull();
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('"XYZ"'));
   });
 });
