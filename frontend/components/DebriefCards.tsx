@@ -25,16 +25,18 @@ type CardProps = {
   icon: React.ReactNode;
   title: string;
   wide?: boolean;
+  // The icon above the title, for a narrow card: beside it, the title breaks on four lines
+  stacked?: boolean;
   children: React.ReactNode;
 };
 
 // One card: its icon and title on top, then what it tells, centered
-function Card({ icon, title, wide = false, children }: CardProps) {
+function Card({ icon, title, wide = false, stacked = false, children }: CardProps) {
   return (
     <View style={[styles.card, wide && styles.wideCard]}>
-      <View style={styles.cardHeader}>
+      <View style={[styles.cardHeader, stacked && styles.stackedHeader]}>
         {icon}
-        <Text style={styles.cardTitle}>{title}</Text>
+        <Text style={[styles.cardTitle, stacked && styles.stackedTitle]}>{title}</Text>
       </View>
       <View style={wide ? undefined : styles.cardBody}>{children}</View>
     </View>
@@ -125,7 +127,7 @@ export function BestBySportCard({ rows }: { rows: DebriefData["bestBySport"] }) 
 
 export function PerfectCard({ perfect, matchCount }: { perfect: DebriefPlayer[]; matchCount: number }) {
   return (
-    <Card icon={accentIcon("shield-checkmark-outline")} title={"Le sans-faute\nde la semaine"}>
+    <Card icon={accentIcon("shield-checkmark-outline")} title={"Le sans-faute\nde la semaine"} stacked>
       {perfect.length > 0 ? (
         <>
           <Ionicons name="trophy" size={44} color={colors.accent} />
@@ -191,6 +193,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 14,
     fontWeight: "900",
+  },
+  stackedHeader: {
+    flexDirection: "column",
+    gap: 4,
+  },
+  stackedTitle: {
+    textAlign: "center",
   },
   cardBody: {
     flex: 1,

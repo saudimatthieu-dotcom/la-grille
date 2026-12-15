@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "../App";
 import type { LeagueTab } from "../types";
@@ -19,6 +20,10 @@ export default function LeagueScreen({ route }: Props) {
 
   const [tab, setTab] = useState<LeagueTab>(route.params.tab ?? "grid");
 
+  // The tabs' content scrolls down to above the phone's navigation bar
+  const insets = useSafeAreaInsets();
+  const content = [styles.content, { paddingBottom: 20 + insets.bottom }];
+
   // Coming back here with another tab asked (e.g. "VOIR LE CLASSEMENT" on the results screen)
   useEffect(() => {
     if (route.params.tab) {
@@ -34,14 +39,14 @@ export default function LeagueScreen({ route }: Props) {
       </View>
 
       {tab === "grid" && (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={content}>
           <LastGridButton leagueId={leagueId} leagueName={leagueName} />
           <WeekGrid leagueId={leagueId} leagueName={leagueName} />
         </ScrollView>
       )}
 
       {tab === "ranking" && (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={content}>
           <LeagueRanking leagueId={leagueId} leagueName={leagueName} />
         </ScrollView>
       )}
@@ -50,7 +55,7 @@ export default function LeagueScreen({ route }: Props) {
       {tab === "chat" && <LeagueChat leagueId={leagueId} onOpenGrid={() => setTab("grid")} />}
 
       {tab === "debrief" && (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={content}>
           <LeagueDebrief leagueId={leagueId} leagueName={leagueName} />
         </ScrollView>
       )}
@@ -68,6 +73,5 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 20,
-    paddingBottom: 20,
   },
 });
