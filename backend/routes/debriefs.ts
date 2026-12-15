@@ -65,7 +65,8 @@ router.get("/:leagueId/:token", (req, res) => {
                 week: debrief.week,
                 gridId: debrief.grid,
                 matchCount: debrief.matchCount,
-                champions: debrief.champions.map((row) => ({ ...playerOf(row), points: row.points })),
+                // total: null on the Debriefs saved before it was kept
+                champions: debrief.champions.map((row) => ({ ...playerOf(row), points: row.points, total: row.total ?? null })),
                 comeback: debrief.comeback ? { ...playerOf(debrief.comeback), places: debrief.comeback.places } : null,
                 bestBySport: debrief.bestBySport.map((row) => ({
                   ...playerOf(row),

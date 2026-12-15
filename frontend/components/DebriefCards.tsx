@@ -2,10 +2,11 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import { SPORT_ICONS, SPORT_LABELS } from "../config/sports";
-import { colors, tileShadow } from "../config/theme";
+import { colors } from "../config/theme";
 import type { DebriefData, DebriefPlayer } from "../types";
 import { ordinal } from "../utils/format";
-import Avatar from "./Avatar";
+import { accentIcon, Card, Glow } from "./DebriefCard";
+import { Laurels, Mountain } from "./DebriefArt";
 import Mascot from "./Mascot";
 
 // The five cards of the Debrief tab, laid out like the client's mockup (LeagueDebrief.tsx puts them in a grid)
@@ -21,39 +22,21 @@ function points(count: number) {
   return `${count} pt${count > 1 ? "s" : ""}`;
 }
 
-type CardProps = {
-  icon: React.ReactNode;
-  title: string;
-  wide?: boolean;
-  // The icon above the title, for a narrow card: beside it, the title breaks on four lines
-  stacked?: boolean;
-  children: React.ReactNode;
-};
+// The champion's season total, and what the week added in a small pill — a tie (or an old Debrief, without
+// total) only shows the week's score
+function ChampionPoints({ champions }: { champions: DebriefData["champions"] }) {
+  const { points: week, total } = champions[0];
 
-// One card: its icon and title on top, then what it tells, centered
-function Card({ icon, title, wide = false, stacked = false, children }: CardProps) {
+  if (champions.length > 1 || total == null) {
+    return <Text style={styles.highlight}>{points(week)}</Text>;
+  }
+
   return (
-    <View style={[styles.card, wide && styles.wideCard]}>
-      <View style={[styles.cardHeader, stacked && styles.stackedHeader]}>
-        {icon}
-        <Text style={[styles.cardTitle, stacked && styles.stackedTitle]}>{title}</Text>
-      </View>
-      <View style={wide ? undefined : styles.cardBody}>{children}</View>
-    </View>
+    <>
+      <Text style={styles.highlight}>{points(total)}</Text>
+      <Text style={styles.weekPill}>(+{points(week)})</Text>
+    </>
   );
-}
-
-// The avatar in a glowing green ring, like the mockup's laurels
-function Glow({ player, size }: { player: DebriefPlayer; size: number }) {
-  return (
-    <View style={styles.ring}>
-      <Avatar avatar={player.avatar} username={player.username} size={size} />
-    </View>
-  );
-}
-
-function accentIcon(name: keyof typeof Ionicons.glyphMap) {
-  return <Ionicons name={name} size={22} color={colors.accent} />;
 }
 
 export function ChampionCard({ champions }: { champions: DebriefData["champions"] }) {
@@ -63,11 +46,13 @@ export function ChampionCard({ champions }: { champions: DebriefData["champions"
     <Card icon={<MaterialCommunityIcons name="crown" size={26} color={colors.gold} />} title={"Le champion\nde la semaine"}>
       {champion ? (
         <>
-          <Glow player={champion} size={64} />
+          <Laurels>
+            <Glow player={champion} size={60} />
+          </Laurels>
           <Text style={styles.name} numberOfLines={2}>
             {names(champions)}
           </Text>
-          <Text style={styles.highlight}>{points(champion.points)}</Text>
+          <ChampionPoints champions={champions} />
         </>
       ) : (
         <Text style={styles.muted}>Personne n&apos;a marqué de points cette semaine.</Text>
@@ -78,7 +63,7 @@ export function ChampionCard({ champions }: { champions: DebriefData["champions"
 
 export function ComebackCard({ comeback }: { comeback: DebriefData["comeback"] }) {
   return (
-    <Card icon={accentIcon("trending-up")} title={"La plus belle\nremontée"}>
+    <Card icon={accentIcon("trending-up")} title={"La plus belle\nremontée"} background={<Mountain />}>
       {comeback ? (
         <>
           <Glow player={comeback} size={64} />
@@ -130,7 +115,9 @@ export function PerfectCard({ perfect, matchCount }: { perfect: DebriefPlayer[];
     <Card icon={accentIcon("shield-checkmark-outline")} title={"Le sans-faute\nde la semaine"} stacked>
       {perfect.length > 0 ? (
         <>
-          <Ionicons name="trophy" size={44} color={colors.accent} />
+          <Laurels>
+            <Ionicons name="trophy" size={44} color={colors.accent} />
+          </Laurels>
           <Text style={styles.name} numberOfLines={2}>
             {names(perfect)}
           </Text>
@@ -170,51 +157,6 @@ export function SurpriseCard({ surprise }: { surprise: NonNullable<DebriefData["
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-    backgroundColor: colors.card,
-    ...tileShadow,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 12,
-    gap: 10,
-  },
-  wideCard: {
-    flex: 0,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  cardTitle: {
-    flexShrink: 1,
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "900",
-  },
-  stackedHeader: {
-    flexDirection: "column",
-    gap: 4,
-  },
-  stackedTitle: {
-    textAlign: "center",
-  },
-  cardBody: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-  },
-  ring: {
-    borderColor: colors.accent,
-    borderWidth: 2,
-    borderRadius: 999,
-    padding: 3,
-    marginBottom: 6,
-    boxShadow: "0px 0px 16px rgba(86, 204, 86, 0.55)",
-  },
   name: {
     color: colors.text,
     fontSize: 18,
@@ -226,6 +168,17 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "900",
     textAlign: "center",
+  },
+  weekPill: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "800",
+    backgroundColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    overflow: "hidden",
+    marginTop: 2,
   },
   note: {
     color: colors.muted,

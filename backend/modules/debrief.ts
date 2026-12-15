@@ -14,7 +14,8 @@ export type DebriefInput = {
 
 export type Debrief = {
   // The best score of the week (ties share it) — also the défi de ligue's winners
-  champions: { user: string; points: number }[];
+  // total: their season points once this week is scored
+  champions: { user: string; points: number; total: number }[];
   // The most places gained in the season ranking
   comeback: { user: string; places: number } | null;
   // For each sport played: the best rate of predictions with at least 1 point (2 predictions at least)
@@ -42,7 +43,10 @@ export function buildDebrief({ memberIds, seasonPoints, weekPoints, events, pred
 
   // Champion: the best score of the week, if someone scored
   const best = Math.max(0, ...memberIds.map(weekOf));
-  const champions = best > 0 ? memberIds.filter((id) => weekOf(id) === best).map((id) => ({ user: id, points: best })) : [];
+  const champions =
+    best > 0
+      ? memberIds.filter((id) => weekOf(id) === best).map((id) => ({ user: id, points: best, total: seasonPoints[id] ?? 0 }))
+      : [];
 
   // The ranking before this week: the season totals minus the week's points
   const before: Record<string, number> = {};

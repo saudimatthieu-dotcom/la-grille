@@ -7,7 +7,7 @@ const debriefSchema = new mongoose.Schema({
   grid: { type: mongoose.Schema.Types.ObjectId, ref: "grids" },
   season: Number,
   week: Number,
-  champions: [{ _id: false, user: { type: mongoose.Schema.Types.ObjectId, ref: "users" }, points: Number }],
+  champions: [{ _id: false, user: { type: mongoose.Schema.Types.ObjectId, ref: "users" }, points: Number, total: Number }],
   comeback: { type: { _id: false, user: { type: mongoose.Schema.Types.ObjectId, ref: "users" }, places: Number }, default: null },
   bestBySport: [
     {

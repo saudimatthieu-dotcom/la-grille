@@ -61,7 +61,7 @@ export type DebriefData = {
   week: number;
   gridId: string;
   matchCount: number;
-  champions: (DebriefPlayer & { points: number })[];
+  champions: (DebriefPlayer & { points: number; total: number | null })[];
   comeback: (DebriefPlayer & { places: number }) | null;
   bestBySport: (DebriefPlayer & { sport: string; percent: number; correct: number; total: number })[];
   perfect: DebriefPlayer[];

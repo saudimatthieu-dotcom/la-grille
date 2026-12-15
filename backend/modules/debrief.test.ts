@@ -29,7 +29,7 @@ const debrief = buildDebrief({ memberIds, seasonPoints, weekPoints, events, pred
 
 describe("buildDebrief", () => {
   it("crowns the best score of the week", () => {
-    expect(debrief.champions).toEqual([{ user: "thomas", points: 25 }]);
+    expect(debrief.champions).toEqual([{ user: "thomas", points: 25, total: 35 }]);
   });
 
   it("finds the biggest comeback in the season ranking", () => {
