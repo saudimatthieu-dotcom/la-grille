@@ -18,6 +18,7 @@ import { awardMonthlyPrize } from "../modules/monthlyPrize";
 import type { Result } from "../modules/scoring";
 import { fetchCyclingResult, fetchEventResult, fetchTennisResult } from "../providers/thesportsdb";
 import { fetchRacePodium } from "../providers/jolpica";
+import { fetchHandballResult } from "../providers/apisports";
 import { getImportStatus, IMPORT_DAYS, startImport } from "../modules/importEvents";
 import { NOTIFICATION_TEXTS, sendPush } from "../modules/sendPush";
 import type { NotificationKind } from "../modules/sendPush";
@@ -64,6 +65,16 @@ function fetchResult(event: InstanceType<typeof Event>): Promise<Result | null> 
 
   if (event.provider === "thesportsdb" && event.sport === "cyclisme") {
     return fetchCyclingResult(externalId, event.participants.map((participant) => participant.name ?? ""));
+  }
+
+  // TheSportsDB often never gives the Starligue results: API-Sports first, TheSportsDB if it has nothing or fails
+  if (event.provider === "thesportsdb" && event.sport === "handball" && event.startsAt) {
+    return fetchHandballResult(event.homeTeam?.name ?? "", event.awayTeam?.name ?? "", event.startsAt)
+      .catch((error) => {
+        console.log("sync-results: API-Sports", externalId, String(error));
+        return null;
+      })
+      .then((result) => result ?? fetchEventResult(externalId));
   }
 
   if (event.provider === "thesportsdb") {
