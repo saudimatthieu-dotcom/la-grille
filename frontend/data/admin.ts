@@ -39,16 +39,3 @@ export function loadWaitingRaces(token: Token) {
 export function savePodium(eventId: string, body: { token: Token; podium: string[] }) {
   return send("PUT", `/admin/results/${eventId}`, body);
 }
-
-// The team matches already played whose score the sports APIs didn't give
-export function loadWaitingScores(token: Token) {
-  return load(`/admin/scores/${token}`);
-}
-
-// A score, or cancelled: true for a match that was never played
-export function saveScore(
-  eventId: string,
-  body: { token: Token; homeScore: number; awayScore: number } | { token: Token; cancelled: true }
-) {
-  return send("PUT", `/admin/scores/${eventId}`, body);
-}

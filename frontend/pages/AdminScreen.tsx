@@ -8,13 +8,11 @@ import type { RootState, RootStackParamList } from "../App";
 import { colors } from "../config/theme";
 import ReportRow from "../components/ReportRow";
 import ResultEntry from "../components/ResultEntry";
-import ScoreEntry from "../components/ScoreEntry";
 import VipPlayerRow, { type Player } from "../components/VipPlayerRow";
 import { findPlayers, saveVip } from "../data/admin";
 import { useImport } from "../data/useImport";
 import { useReports } from "../data/useReports";
 import { useResults } from "../data/useResults";
-import { useScores } from "../data/useScores";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Admin">;
 
@@ -32,8 +30,6 @@ export default function AdminScreen({ navigation }: Props) {
   const { reports, error: reportsError, handle: handleReport } = useReports(token);
   // The races waiting for a podium
   const { races, error: resultsError, save: saveResult } = useResults(token);
-  // The team matches waiting for a score (handball, a status the API never closes…)
-  const { matches, error: scoresError, save: saveScore } = useScores(token);
 
   // What the import says: how far it is, or how it ended — and which competitions failed
   let importMessage = importError;
@@ -95,10 +91,6 @@ export default function AdminScreen({ navigation }: Props) {
     <ResultEntry key={race._id} race={race} onSave={(podium) => saveResult(race._id, podium)} />
   ));
 
-  const matchRows = matches.map((match) => (
-    <ScoreEntry key={match._id} match={match} onSave={(choice) => saveScore(match._id, choice)} />
-  ));
-
   const playerRows = players.map((player) => (
     <VipPlayerRow key={player._id} player={player} onGive={(months) => giveVip(player._id, months)} />
   ));
@@ -142,17 +134,6 @@ export default function AdminScreen({ navigation }: Props) {
       {races.length === 0 && <Text style={styles.muted}>Aucune course en attente.</Text>}
       {resultsError !== "" && <Text style={styles.error}>{resultsError}</Text>}
       {raceRows}
-
-      <Text style={styles.section}>Scores à saisir</Text>
-      {matches.length === 0 && <Text style={styles.muted}>Aucun match en attente.</Text>}
-      {scoresError !== "" && <Text style={styles.error}>{scoresError}</Text>}
-      {matchRows}
-      {matches.length > 0 && (
-        <Text style={styles.hint}>
-          Matchs joués depuis plus de 2 h sans résultat de l&apos;API. Vérifie le score sur une source officielle :
-          une fois enregistré, il ne peut plus être modifié.
-        </Text>
-      )}
 
       <Text style={styles.section}>Signalements</Text>
       {reports.length === 0 && <Text style={styles.muted}>Aucun message signalé.</Text>}
