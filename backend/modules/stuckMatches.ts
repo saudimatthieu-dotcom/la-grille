@@ -2,7 +2,7 @@ import Event from "../models/events";
 import { STUCK_AFTER_MS } from "./matchTimes";
 
 // The grid matches still without a result 12 h after they started: the API won't give them,
-// an admin enters them on the admin screen — until then the Debrief of their week waits
+// they must be fixed by hand in the database — until then the Debrief of their week waits
 export async function findStuckMatches(pickedIds: unknown[]) {
   const events = await Event.find({
     _id: { $in: pickedIds },
