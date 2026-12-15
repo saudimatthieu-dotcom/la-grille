@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 
 import type { ScrollViewInstance } from "react-native";
 import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootState } from "../App";
 import { colors } from "../config/theme";
@@ -20,6 +21,9 @@ type Props = {
 export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
   const token = useSelector((state: RootState) => state.user.value.token);
   const username = useSelector((state: RootState) => state.user.value.username);
+
+  // The input stays above the phone's navigation bar
+  const insets = useSafeAreaInsets();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
@@ -154,7 +158,7 @@ export default function LeagueChat({ leagueId, onOpenGrid }: Props) {
 
       {error !== "" && <Text style={styles.error}>{error}</Text>}
 
-      <View style={styles.inputRow}>
+      <View style={[styles.inputRow, { paddingBottom: 12 + insets.bottom }]}>
         <TextInput
           style={styles.input}
           placeholder="Ton message…"
@@ -214,7 +218,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: 10,
     padding: 12,
-    paddingBottom: 28,
     borderTopColor: colors.border,
     borderTopWidth: 1,
   },
