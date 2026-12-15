@@ -8,6 +8,7 @@ import { getSeasonPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
 import { awardBadge, seasonBadges } from "./badges";
 import { formatDeletionDay, leagueDeletesAt } from "./deleteLeague";
+import { formatPoints } from "./formatPoints";
 
 // The client's rule: a private league's season lasts 6 weeks — a VIP creator chooses between 4 and 30
 export const DEFAULT_SEASON_WEEKS = 6;
@@ -91,7 +92,7 @@ export function warmUpText(seasonStartsAt: Date) {
 // "🏆 Fin de la saison 2 !🥇 Thomas 54 pts · 🥈 Paul 40 pts · 🥉 Léa 31 pts"
 export function formatPodium(number: number, podium: { username: string; points: number; rank: number }[]) {
   const medals = ["🥇", "🥈", "🥉"];
-  const lines = podium.map((row) => `${medals[row.rank - 1] ?? ""} ${row.username} ${row.points} pts`);
+  const lines = podium.map((row) => `${medals[row.rank - 1] ?? ""} ${row.username} ${formatPoints(row.points)}`);
   return `🏆 Fin de la saison ${number} ! ${lines.join(" · ")}`;
 }
 

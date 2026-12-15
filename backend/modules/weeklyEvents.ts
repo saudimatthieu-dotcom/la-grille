@@ -1,4 +1,5 @@
 import { rankOf } from "./debrief";
+import { formatPoints } from "./formatPoints";
 
 // The chat's automatic cards on Monday, posted under the recap (client's chat mockup, validated 2026-12-12):
 // a new leader, the best climb, the worst fall of the week in the season ranking
@@ -53,7 +54,7 @@ export function buildWeeklyEvents({ memberIds, seasonPoints, weekPoints, usernam
   const leader = soleLeader(seasonPoints, memberIds);
   if (leader && soleLeader(before, memberIds) !== leader) {
     const title = `${nameOf(leader)} passe en tête !`;
-    const detail = `+${weekOf(leader)} pts cette semaine`;
+    const detail = `+${formatPoints(weekOf(leader))} cette semaine`;
     events.push({ kind: "leader", user: leader, title, detail, text: `👑 ${title} ${detail}` });
   }
 

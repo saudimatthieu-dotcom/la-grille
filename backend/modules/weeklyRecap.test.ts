@@ -30,7 +30,7 @@ describe("formatRecap", () => {
       { username: "Paul", points: 8 },
       { username: "Léa", points: 0 },
     ];
-    expect(formatRecap(41, ranking)).toBe("📊 Semaine 41 : Thomas 12 pts, Paul 8 pts, Léa 0 pts");
+    expect(formatRecap(41, ranking)).toBe("📊 Semaine 41 : Thomas 12 pts, Paul 8 pts, Léa 0 pt");
   });
 
   it("stops after 10 players", () => {

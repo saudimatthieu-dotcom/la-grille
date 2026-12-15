@@ -15,6 +15,7 @@ import { getSeasonPoints, getWeekPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
 import { formatChallengeWinner } from "./weeklyChallenge";
 import { buildWeeklyEvents } from "./weeklyEvents";
+import { formatPoints } from "./formatPoints";
 
 type EventDoc = InstanceType<typeof Event>;
 type LeagueDoc = InstanceType<typeof League>;
@@ -86,7 +87,7 @@ const RECAP_MAX_PLAYERS = 10;
 
 // "📊 Semaine 41 : Thomas 12 pts, Paul 8 pts, Léa 3 pts" — ranking = already sorted, best first
 export function formatRecap(week: number, ranking: { username: string; points: number }[]) {
-  const lines = ranking.slice(0, RECAP_MAX_PLAYERS).map((row) => `${row.username} ${row.points} pts`);
+  const lines = ranking.slice(0, RECAP_MAX_PLAYERS).map((row) => `${row.username} ${formatPoints(row.points)}`);
   const more = ranking.length > RECAP_MAX_PLAYERS ? ", …" : "";
 
   return `📊 Semaine ${week} : ${lines.join(", ")}${more}`;

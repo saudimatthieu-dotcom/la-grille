@@ -2,6 +2,7 @@ import Message from "../models/messages";
 import { findPlayingLeagues } from "./gamePush";
 import { isGridOpen } from "./getWeek";
 import { weekFromNow } from "./selections";
+import { formatPoints } from "./formatPoints";
 
 // The "défi de ligue" (client's chat mockup, option A chosen 2026-12-12): every week, in every private league's chat,
 // "who will make the best score this week?" — the winner is announced on Monday with the recap (weeklyRecap.ts).
@@ -21,7 +22,7 @@ export function formatChallengeWinner(week: number, ranking: { username: string;
   const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`;
   const verb = names.length === 1 ? "l'emporte" : "l'emportent";
 
-  return `🏆 Défi de la semaine ${week} : ${who} ${verb} avec ${winners[0].points} pts !`;
+  return `🏆 Défi de la semaine ${week} : ${who} ${verb} avec ${formatPoints(winners[0].points)} !`;
 }
 
 // Posts the week's challenge in the chat of every private league that plays this week — once per league and week.
