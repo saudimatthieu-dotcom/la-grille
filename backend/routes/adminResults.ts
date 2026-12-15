@@ -3,8 +3,6 @@ import mongoose from "mongoose";
 
 import Event from "../models/events";
 import { findAdminUser } from "../modules/adminAuth";
-import { checkScore } from "../modules/checkScore";
-import { MATCH_LENGTH_MS } from "../modules/matchTimes";
 import { parseCyclingPodium } from "../modules/parseCyclingPodium";
 
 // The podiums the sports APIs don't give: an admin enters them by hand — mounted on /admin (app.ts)
@@ -80,6 +78,9 @@ router.put("/results/:eventId", (req, res) => {
 // The sports whose result is a score: not the podium races, not tennis (its result is a winner)
 const NOT_SCORE_SPORTS = [...PODIUM_SPORTS, "tennis" as const];
 
+// A match is over 2 hours after it starts: from there, a missing result is a problem
+const MATCH_LENGTH_MS = 2 * 60 * 60 * 1000;
+
 // A team match already played and still without a result
 function waitingMatches() {
   return {
@@ -103,43 +104,6 @@ router.get("/scores/:token", (req, res) => {
       .then((events) => {
         res.json({ result: true, events });
       });
-  });
-});
-
-// PUT /admin/scores/:eventId — saves the score: { token, homeScore, awayScore }, or { token, cancelled: true }.
-// The points are given at the next call of /admin/score
-router.put("/scores/:eventId", (req, res) => {
-  findAdminUser(req.body.token).then((admin) => {
-    if (!admin) {
-      res.json({ result: false, error: "Forbidden" });
-      return;
-    }
-
-    const input = checkScore(req.body);
-
-    if (!input || !mongoose.isValidObjectId(req.params.eventId)) {
-      res.json({ result: false, error: "Missing or empty fields" });
-      return;
-    }
-
-    // Only a waiting match: a result already scored is never changed
-    Event.findOne({ _id: req.params.eventId, ...waitingMatches() }).then((event) => {
-      if (!event) {
-        res.json({ result: false, error: "Match not found or already has a result" });
-        return;
-      }
-
-      if (input.kind === "cancelled") {
-        event.status = "cancelled";
-      } else {
-        event.status = "finished";
-        event.result = { homeScore: input.homeScore, awayScore: input.awayScore };
-      }
-
-      event.save().then(() => {
-        res.json({ result: true });
-      });
-    });
   });
 });
 
