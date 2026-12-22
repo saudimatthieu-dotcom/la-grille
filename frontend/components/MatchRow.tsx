@@ -5,7 +5,7 @@ import { BONUSES } from "../config/bonuses";
 import { SPORT_ICONS } from "../config/sports";
 import { colors, tileShadow } from "../config/theme";
 import type { Prediction, SportEvent } from "../types";
-import { eventTitle, formatDay, formatKickoffTime, formatResult } from "../utils/format";
+import { eventTitle, formatDay, formatKickoffTime, formatResult, formatPayload } from "../utils/format";
 import TacticIcon from "./TacticIcon";
 
 type Props = {
@@ -42,8 +42,13 @@ export default function MatchRow({ event, prediction, now, seasonOver, onPress }
       </View>
     );
   } else if (isLocked) {
-    status = <Ionicons name="lock-closed" size={20} color={colors.muted} />;
-  }
+  status = (
+    <View style={styles.resultBox}>
+      <Ionicons name="lock-closed" size={20} color={colors.muted} />
+      {prediction ? <Text style={styles.resultText}>{formatPayload(event, prediction.payload)}</Text> : null}
+    </View>
+  );
+}
 
   return (
     <TouchableOpacity
