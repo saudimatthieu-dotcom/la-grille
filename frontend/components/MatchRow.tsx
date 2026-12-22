@@ -42,13 +42,13 @@ export default function MatchRow({ event, prediction, now, seasonOver, onPress }
       </View>
     );
   } else if (isLocked) {
-  status = (
-    <View style={styles.resultBox}>
-      <Ionicons name="lock-closed" size={20} color={colors.muted} />
-      {prediction ? <Text style={styles.resultText}>{formatPayload(event, prediction.payload)}</Text> : null}
-    </View>
-  );
-}
+    status = (
+      <View style={styles.resultBox}>
+        <Ionicons name="lock-closed" size={20} color={colors.muted} />
+        {prediction ? <Text style={styles.resultText}>{formatPayload(event, prediction.payload)}</Text> : null}
+      </View>
+    );
+  }
 
   return (
     <TouchableOpacity
