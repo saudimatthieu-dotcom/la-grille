@@ -23,7 +23,6 @@ import { getImportStatus, IMPORT_DAYS, startImport } from "../modules/importEven
 import { NOTIFICATION_TEXTS, sendPush } from "../modules/sendPush";
 import type { NotificationKind } from "../modules/sendPush";
 import { notifyClosingSoon, notifyNewGrid, notifyResults } from "../modules/gamePush";
-import { postWeeklyChallenges } from "../modules/weeklyChallenge";
 import { awardScoringBadges } from "../modules/badges";
 import { MATCH_LENGTH_MS } from "../modules/matchTimes";
 import { findStuckMatches } from "../modules/stuckMatches";
@@ -270,23 +269,17 @@ router.post("/score", (req, res) => {
   });
 });
 
-// POST /admin/notify — the "new grid" and "closing soon" notifications, and the week's défi de ligue in each chat
-// (cron-job.org, every hour). Safe to call as often as wanted: each one goes out once per week
-// (modules/gamePush.ts, modules/weeklyChallenge.ts)
+// POST /admin/notify — the "new grid" and "closing soon" notifications (cron-job.org, every hour).
+// Safe to call as often as wanted: each one goes out once per week (modules/gamePush.ts)
 router.post("/notify", (req, res) => {
   if (!isAdmin(req.body.secret)) {
     res.json({ result: false, error: "Forbidden" });
     return;
   }
 
-  // The chat message doesn't depend on the push service: posted even if Expo is down
-  postWeeklyChallenges()
-    .catch(() => 0)
-    .then((challenges) =>
-      Promise.all([notifyNewGrid(), notifyClosingSoon()])
-        .then(([newGrid, closingSoon]) => res.json({ result: true, newGrid, closingSoon, challenges }))
-        .catch(() => res.json({ result: false, error: "Expo push service unavailable", challenges }))
-    );
+  Promise.all([notifyNewGrid(), notifyClosingSoon()])
+    .then(([newGrid, closingSoon]) => res.json({ result: true, newGrid, closingSoon }))
+    .catch(() => res.json({ result: false, error: "Expo push service unavailable" }));
 });
 
 // POST /admin/test-push — sends one notification to one account, to check push works end to end (by hand, with the secret)

@@ -13,7 +13,6 @@ import { awardBadge, weekBadges } from "./badges";
 import { buildDebrief } from "./debrief";
 import { getSeasonPoints, getWeekPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
-import { formatChallengeWinner } from "./weeklyChallenge";
 import { buildWeeklyEvents } from "./weeklyEvents";
 import { formatPoints } from "./formatPoints";
 
@@ -47,7 +46,7 @@ function saveDebrief(league: LeagueDoc, grid: GridRef, events: EventDoc[], weekP
   ).then(() => debrief);
 }
 
-// The week's badges in one private league (modules/badges.ts): Maillot vert (best score of the week, the défi's winners),
+// The week's badges in one private league (modules/badges.ts): Maillot vert (best score of the week),
 // Connaisseur (a point on every match), À l'heure (the whole grid filled), Air-ball (5 predictions at 0) —
 // and whoever isn't first any more can't get this season's Maillot jaune
 async function awardWeekBadges(
@@ -166,18 +165,6 @@ export function postWeeklyRecaps() {
                 };
 
                 const posts: { league: unknown; type: string; text: string; meta: Record<string, unknown> }[] = [recap];
-
-                // Then the défi de ligue's winner (the best score of the week)
-                const winnerText = formatChallengeWinner(grid.week ?? 0, ranking);
-                if (winnerText) {
-                  const winners = ranking.filter((row) => row.rank === 1).map((row) => row.userId);
-                  posts.push({
-                    league: league._id,
-                    type: "system",
-                    text: winnerText,
-                    meta: { kind: "challengeWinner", season: grid.season, week: grid.week, winners },
-                  });
-                }
 
                 // Then the season ranking's cards: new leader, belle progression, sale semaine (modules/weeklyEvents.ts)
                 const usernames: Record<string, string> = {};
