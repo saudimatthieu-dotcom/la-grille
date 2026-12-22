@@ -93,7 +93,7 @@ export function saveBonus({ user, league, grid, event, predictionId, tactics, ki
         prediction: predictionId,
       });
 
-      return newTactic.save().then(() => announceBonus(user, league, event, predictionId, kind));
+      return newTactic.save().then(() => announceBonus(user, league, predictionId, kind));
     }
   );
 }
@@ -102,7 +102,6 @@ export function saveBonus({ user, league, grid, event, predictionId, tactics, ki
 function announceBonus(
   user: InstanceType<typeof User>,
   league: InstanceType<typeof League>,
-  event: InstanceType<typeof Event>,
   predictionId: mongoose.Types.ObjectId,
   kind: BonusKind
 ) {
@@ -117,12 +116,10 @@ function announceBonus(
         return;
       }
 
-      const title = event.homeTeam?.name ? `${event.homeTeam.name}-${event.awayTeam?.name}` : event.competition;
-
-      // The bouclier doesn't say which match: the saboteur has to guess
+      // Neither message says which match: the saboteur has to guess
       const text =
         kind === "doubleur"
-          ? `⚡ ${user.username} a utilisé un Doubleur sur ${title} !`
+          ? `⚡ ${user.username} emploie les grands moyens !`
           : `🛡️ ${user.username} vient de placer un Bouclier.`;
 
       const newMessage = new Message({
