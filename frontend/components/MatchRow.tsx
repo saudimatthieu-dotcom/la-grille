@@ -73,7 +73,7 @@ export default function MatchRow({ event, prediction, now, seasonOver, onPress }
           <Text style={styles.rowInfo}>{event.competition}</Text>
         </View>
       </View>
-      {bonus && <TacticIcon kind={bonus.kind} size={56} />}
+      {bonus && <TacticIcon kind={bonus.kind} size={40} />}
       {status}
     </TouchableOpacity>
   );
