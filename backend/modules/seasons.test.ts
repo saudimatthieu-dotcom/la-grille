@@ -1,4 +1,4 @@
-import { formatPodium, seasonEndsAt, seasonLength, seasonState, seasonWeekIndex, warmUpText } from "./seasons";
+import { canPredict, formatPodium, seasonEndsAt, seasonLength, seasonState, seasonWeekIndex, warmUpText } from "./seasons";
 
 // A 10-week season starting Monday 5 October 2026: it ends Monday 14 December
 const league = { seasonStartsAt: new Date(2026, 9, 5), seasonWeeks: 10, seasonStatus: "running" };
@@ -26,6 +26,19 @@ describe("seasonState", () => {
   it("is finished once closed, and null for the public league", () => {
     expect(seasonState({ ...league, seasonStatus: "finished" })).toBe("finished");
     expect(seasonState({ ...league, isPublic: true })).toBeNull();
+  });
+});
+
+describe("canPredict", () => {
+  it("is open during the season only", () => {
+    expect(canPredict(league, new Date(2026, 9, 1))).toBe(false);
+    expect(canPredict(league, new Date(2026, 9, 5))).toBe(true);
+    expect(canPredict(league, new Date(2026, 11, 14))).toBe(false);
+    expect(canPredict({ ...league, seasonStatus: "finished" }, new Date(2026, 9, 5))).toBe(false);
+  });
+
+  it("is always open in the public league", () => {
+    expect(canPredict({ ...league, isPublic: true }, new Date(2026, 11, 14))).toBe(true);
   });
 });
 

@@ -15,7 +15,7 @@ import { firstGridMonday, getSeason, getWeek, isGridOpen, previousWeek } from ".
 import { leagueEvents } from "../modules/selections";
 import { awardBadge } from "../modules/badges";
 import { canCreateLeague, FREE_LEAGUE_MAX_MEMBERS, FREE_MAX_CREATED_LEAGUES, isVip } from "../modules/vip";
-import { MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength, seasonState, warmUpText } from "../modules/seasons";
+import { canPredict, MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength, warmUpText } from "../modules/seasons";
 import { getWeekPoints, hasPlayedLastWeek, rankingPoints } from "../modules/leaguePoints";
 import { rankChange } from "../modules/ranking";
 import { deleteLeagueData, leaveLeagueData } from "../modules/deleteLeague";
@@ -154,8 +154,8 @@ router.get("/user/:token", (req, res) => {
     League.find({ "members.user": user._id }).then((leagues) => {
       const now = new Date();
       const lastWeek = previousWeek(now);
-      // Monday, or a league that hasn't started: no grid to show yet, so no "0 / 8" either
-      const canSeeGrid = (league: (typeof leagues)[number]) => isGridOpen(now) && seasonState(league, now) !== "waiting";
+      // Monday, or a league that hasn't started or whose season is over: nothing to complete, so no "0 / 8" either
+      const canFillGrid = (league: (typeof leagues)[number]) => isGridOpen(now) && canPredict(league, now);
 
       // This week's grid (read only: it is created when a player opens it), with each event's sport and
       // competition: a league only counts the matches of its grid type
@@ -176,7 +176,7 @@ router.get("/user/:token", (req, res) => {
           Promise.all(leagues.map((league) => (league.isPublic ? null : getWeekPoints(league, lastWeek.season, lastWeek.week)))),
           // The matches each league plays this week: picked by hand, or the ones of its type
           Promise.all(
-            leagues.map((league) => (grid && canSeeGrid(league) ? leagueEvents(league, grid) : Promise.resolve(null)))
+            leagues.map((league) => (grid && canFillGrid(league) ? leagueEvents(league, grid) : Promise.resolve(null)))
           ),
         ]).then(([filledByLeague, weekPointsByLeague, lastWeekPointsByLeague, eventsByLeague]) => {
           // Adds my rank, my points and my progress to each league (home screen + Mes Ligues)
@@ -199,8 +199,8 @@ router.get("/user/:token", (req, res) => {
               myWeekPoints: weekPointsByLeague[index][String(user._id)] ?? 0,
               filled: filledByLeague[index],
               total: eventsByLeague[index]?.length ?? null,
-              // false: Monday, or the league waits for its first grid — nothing to complete yet
-              gridOpen: canSeeGrid(league),
+              // false: Monday, or the league waits for its first grid or its next season — nothing to complete
+              gridOpen: canFillGrid(league),
             };
           });
 

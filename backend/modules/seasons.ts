@@ -59,6 +59,12 @@ export function seasonState(league: SeasonLeague, now = new Date()) {
   return end && now >= end ? "ending" : "running";
 }
 
+// Can this league's grid be filled now? Not before its first grid, nor once its season is over (the public league: always)
+export function canPredict(league: SeasonLeague, now = new Date()) {
+  const state = seasonState(league, now);
+  return state === null || state === "running";
+}
+
 // Which week of the season we're in: 1 to seasonWeeks
 export function seasonWeekIndex(league: SeasonLeague, now = new Date()) {
   if (!league.seasonStartsAt) {
