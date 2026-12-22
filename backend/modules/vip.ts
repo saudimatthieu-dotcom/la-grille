@@ -4,7 +4,7 @@
 // of winning a prize. VIPs may still watch the optional rewarded ad for the extra doubleur, like everyone.
 
 // A league whose owner isn't VIP stops at this many players
-export const FREE_LEAGUE_MAX_MEMBERS = 10;
+export const FREE_LEAGUE_MAX_MEMBERS = 6;
 
 // Is the pass still active today?
 export function isVip(user: { vipUntil?: Date | null }, now = new Date()) {

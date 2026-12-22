@@ -1,5 +1,5 @@
 // Same rule as the backend (modules/vip.ts): a league whose owner isn't VIP stops at this many players
-export const FREE_LEAGUE_MAX_MEMBERS = 10;
+export const FREE_LEAGUE_MAX_MEMBERS = 6;
 
 // Same rule as the backend (modules/seasons.ts): a season lasts 6 weeks — a VIP creator chooses 4 to 30
 export const DEFAULT_SEASON_WEEKS = 6;
