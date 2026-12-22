@@ -87,7 +87,7 @@ export default function ResultsScreen({ navigation }: Props) {
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <MaterialCommunityIcons name="trophy-outline" size={30} color={colors.accent} />
-          <View>
+          <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>Mes classements</Text>
             <Text style={styles.cardHint}>Évolution par rapport à la semaine précédente</Text>
           </View>
@@ -199,6 +199,10 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 18,
     fontWeight: "900",
+  },
+  // Takes the width left by the icon: a long text wraps instead of running out of the card
+  cardHeaderText: {
+    flex: 1,
   },
   cardHint: {
     color: colors.muted,
