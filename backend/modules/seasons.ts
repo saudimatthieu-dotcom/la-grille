@@ -103,7 +103,9 @@ export function finishSeasons() {
 
   // Leagues from before seasons existed: their first season starts this week
   return League.updateMany({ isPublic: { $ne: true }, seasonStartsAt: null }, { seasonStartsAt: getMonday(now) })
-    .then(() => League.find({ isPublic: { $ne: true }, seasonStatus: "running" }))
+    // "not finished" rather than "running": leagues created before seasons have no seasonStatus in the database, and
+    // the model's default doesn't apply to a search
+    .then(() => League.find({ isPublic: { $ne: true }, seasonStatus: { $ne: "finished" } }))
     .then((leagues) => {
       const ended = leagues.filter((league) => seasonState(league, now) === "ending");
 
