@@ -48,6 +48,17 @@ export function tacticsOf(tactics: TacticDoc[], predictionId?: mongoose.Types.Ob
   return { bonus, sabotage };
 }
 
+// One prediction as its player sees it on the grid: the bonus put on it in this league, and the points it brings
+// there (Doubleur, Assurance, sabotage included) — null while the match isn't scored
+export function predictionInLeague(tactics: TacticDoc[], predictionId: mongoose.Types.ObjectId, rawPoints: number | null, sport: string) {
+  const { bonus, sabotage } = tacticsOf(tactics, predictionId);
+
+  return {
+    bonus: BONUS_KINDS.find((kind) => bonus[kind]) ?? null,
+    points: rawPoints === null ? null : pointsInLeague(rawPoints, sport, bonus, Boolean(sabotage)),
+  };
+}
+
 // Points of every member on one week's grid (this week by default), as they count in this league — { userId: points }
 export function getWeekPoints(league: LeagueDoc, season = getSeason(new Date()), week = getWeek(new Date())) {
   return Grid.findOne({ season, week }).then((grid) => {

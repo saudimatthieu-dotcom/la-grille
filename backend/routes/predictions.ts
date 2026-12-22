@@ -6,7 +6,7 @@ import Grid from "../models/grids";
 import Prediction from "../models/predictions";
 import User from "../models/users";
 import { checkBody } from "../modules/checkBody";
-import { findTactics, tacticsOf } from "../modules/leaguePoints";
+import { findTactics, predictionInLeague } from "../modules/leaguePoints";
 import { isPlayed } from "../modules/gridTypes";
 import { findPicked } from "../modules/selections";
 import { seasonState } from "../modules/seasons";
@@ -181,17 +181,24 @@ router.get("/grid/:gridId/:token", (req, res) => {
       }
 
       Prediction.find({ user: user._id, grid: req.params.gridId, league: league._id }).then((predictions) => {
-        findTactics(
-          league._id,
-          predictions.map((prediction) => prediction._id)
-        ).then((tactics) => {
-          // Each prediction with the bonus I put on it here (null: none) — the grid shows its icon
-          const withBonus = predictions.map((prediction) => {
-            const { bonus } = tacticsOf(tactics, prediction._id);
-            return { ...prediction.toObject(), bonus: BONUS_KINDS.find((kind) => bonus[kind]) ?? null };
+        Promise.all([
+          findTactics(
+            league._id,
+            predictions.map((prediction) => prediction._id)
+          ),
+          // The sport of each match: the Assurance gives the max points of that sport
+          Event.find({ _id: { $in: predictions.map((prediction) => prediction.event) } }, "sport"),
+        ]).then(([tactics, events]) => {
+          // Each prediction with the bonus I put on it here (null: none) and its points in this league
+          const inLeague = predictions.map((prediction) => {
+            const sport = events.find((event) => prediction.event?.equals(event._id))?.sport ?? "";
+            return {
+              ...prediction.toObject(),
+              ...predictionInLeague(tactics, prediction._id, prediction.points ?? null, sport),
+            };
           });
 
-          res.json({ result: true, predictions: withBonus });
+          res.json({ result: true, predictions: inLeague });
         });
       });
     });
