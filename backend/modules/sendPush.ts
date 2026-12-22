@@ -9,9 +9,9 @@ export type PushText = { title: string; body: string };
 
 // What each game notification says — the same sentences as the Profil switches (the client's wording)
 export const NOTIFICATION_TEXTS: Record<NotificationKind, PushText> = {
-  newGrid: { title: "Nouvelle grille", body: "Les matchs de la semaine sont choisis : à tes pronos !" },
-  closingSoon: { title: "La grille va bientôt se fermer", body: "Il te reste des matchs à pronostiquer." },
-  results: { title: "Les résultats sont arrivés", body: "Viens voir tes points de la semaine." },
+  newGrid: { title: "Nouvelle grille", body: "Elles sont fraîches mes nouvelles grilles !" },
+  closingSoon: { title: "La grille va bientôt se fermer", body: "Verrouillage imminent ! C'est ton dernier mot ?" },
+  results: { title: "Les résultats sont arrivés", body: "Un bon lundi matin, ça commence avec tes résultats ! Fonce découvrir ça !" },
 };
 
 // Expo's push service: it passes each message to Firebase (Android) or Apple (iOS) for us
