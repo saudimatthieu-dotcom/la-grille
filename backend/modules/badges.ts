@@ -3,8 +3,8 @@ import mongoose from "mongoose";
 import User from "../models/users";
 import { maxPoints } from "./scoring";
 
-// The 20 badges of the profile (client's design doc, rules validated 2026-12-12). Won live from the update on —
-// the past is given once by scripts/backfillBadges.ts. Same ids as the app's images (frontend/config/badges.ts)
+// The 28 badges of the profile (client's design doc, 2026-12-12, then 8 more and new rules, 2026-12-22).
+// Won live from the update on — the past is given once by scripts/backfillBadges.ts. Same ids as the app's images (frontend/config/badges.ts)
 export const BADGE_IDS = [
   "finisher",
   "champion",
@@ -26,6 +26,14 @@ export const BADGE_IDS = [
   "el-professor",
   "maillot-vert",
   "le-cinephile",
+  "el-prono-de-oro",
+  "og",
+  "iceman",
+  "barjot",
+  "tony-d-amato",
+  "la-grande-boucle",
+  "grand-chelem",
+  "marinette",
 ] as const;
 
 export type BadgeId = (typeof BADGE_IDS)[number];
@@ -35,12 +43,39 @@ export const PERFECT_FOR_SPORT_BADGE = 15;
 export const OPTI_BONUS_POINTS = 30;
 export const CINEPHILE_ADS = 15;
 
-// The sport → badge of the "15 perfect predictions" badges
+// El Prono de Oro: this many points in the general ranking (it never goes back to 0)
+export const PRONO_DE_ORO_POINTS = 1000;
+
+// The counter → badge of the "15 perfect predictions" badges: a sport, or women's football (see perfectCounters)
 export const PERFECT_SPORT_BADGES: Record<string, BadgeId> = {
   football: "footeux",
   rugby: "le-boucher",
   basket: "l-americain",
+  hockey: "iceman",
+  handball: "barjot",
+  americanfootball: "tony-d-amato",
+  womensFootball: "marinette",
 };
+
+// The sport → badge of a perfect podium, won each time
+export const PERFECT_PODIUM_BADGES: Record<string, BadgeId> = {
+  f1: "bolide",
+  cyclisme: "la-grande-boucle",
+};
+
+// Same names as in config/competitions.ts — a women's football competition added there must be added here
+export const WOMENS_FOOTBALL_COMPETITIONS = ["Women's Super League"];
+
+// The counters a perfect prediction adds to: a women's football match counts for Footeux and for Marinette
+export function perfectCounters(sport: string, competition: string) {
+  const counters = PERFECT_SPORT_BADGES[sport] ? [sport] : [];
+
+  if (sport === "football" && WOMENS_FOOTBALL_COMPETITIONS.includes(competition)) {
+    counters.push("womensFootball");
+  }
+
+  return counters;
+}
 
 // A league won in this grid type → its badge (sur-mesure: none)
 export const GRID_TYPE_BADGES: Record<string, BadgeId> = {
@@ -50,7 +85,10 @@ export const GRID_TYPE_BADGES: Record<string, BadgeId> = {
 };
 
 // Air-ball: at least this many predictions at 0 points in one league's week
-export const AIR_BALL_ZEROS = 5;
+export const AIR_BALL_ZEROS = 7;
+
+// Grand Chelem: every tennis match of one league's week right — from this many matches, one lucky winner isn't enough
+export const GRAND_CHELEM_MIN_MATCHES = 3;
 
 type UserId = mongoose.Types.ObjectId | string | null | undefined;
 
@@ -92,23 +130,34 @@ type WeekInput = {
   memberIds: string[];
   // The league's matches of the week that were played (cancelled ones left out)
   eventIds: string[];
+  // Which of them are tennis matches (Grand Chelem)
+  tennisIds: string[];
   predictions: { user: string; event: string; points: number | null }[];
   // Season totals once the week is scored
   seasonPoints: Record<string, number>;
 };
 
 // The badges of one private league's week, worked out with the recap: À l'heure (the whole grid filled),
-// Air-ball (5 predictions at 0) — and who isn't first any more (they lose the Maillot jaune of this season)
-export function weekBadges({ memberIds, eventIds, predictions, seasonPoints }: WeekInput) {
+// Air-ball (7 predictions at 0), Grand Chelem (every tennis match right) —
+// and who isn't first any more (they lose the Maillot jaune of this season)
+export function weekBadges({ memberIds, eventIds, tennisIds, predictions, seasonPoints }: WeekInput) {
   const predictedBy = (id: string) => predictions.filter((prediction) => prediction.user === id && eventIds.includes(prediction.event));
 
   const onTime = eventIds.length === 0 ? [] : memberIds.filter((id) => predictedBy(id).length >= eventIds.length);
   const airBall = memberIds.filter((id) => predictedBy(id).filter((prediction) => prediction.points === 0).length >= AIR_BALL_ZEROS);
+  const grandSlam =
+    tennisIds.length < GRAND_CHELEM_MIN_MATCHES
+      ? []
+      : memberIds.filter((id) =>
+          tennisIds.every((event) =>
+            predictedBy(id).some((prediction) => prediction.event === event && prediction.points === maxPoints("tennis"))
+          )
+        );
 
   const best = Math.max(0, ...memberIds.map((id) => seasonPoints[id] ?? 0));
   const notFirst = memberIds.filter((id) => best === 0 || (seasonPoints[id] ?? 0) < best);
 
-  return { onTime, airBall, notFirst };
+  return { onTime, airBall, grandSlam, notFirst };
 }
 
 type SeasonRow = { userId: string; points: number; rank: number; isLastPlace: boolean };
@@ -127,10 +176,48 @@ export function seasonBadges(ranking: SeasonRow[], gridType: string, leaderEvery
   };
 }
 
-type ScoredPrediction = { user: string; event: string; sport: string; points: number; bonusGain: number };
+// One week of a season: what each member scored, and who filled the whole grid
+export type SeasonWeek = { points: Record<string, number>; onTime: string[] };
+
+// The badges that look at a whole season, week by week: À l'heure (every grid filled) and
+// Maillot vert (the most weeks won — ties all get it, for one week as for the season)
+export function seasonWeekBadges(memberIds: string[], weeks: SeasonWeek[]) {
+  const onTime = weeks.length === 0 ? [] : memberIds.filter((id) => weeks.every((week) => week.onTime.includes(id)));
+
+  const weeksWon = (id: string) =>
+    weeks.filter((week) => {
+      const best = Math.max(0, ...memberIds.map((member) => week.points[member] ?? 0));
+      return best > 0 && (week.points[id] ?? 0) === best;
+    }).length;
+  const most = Math.max(0, ...memberIds.map(weeksWon));
+  const greenJerseys = most === 0 ? [] : memberIds.filter((id) => weeksWon(id) === most);
+
+  return { onTime, greenJerseys };
+}
+
+// The badges that only depend on the account, checked at each scoring run: El Prono de Oro (1000 points in the
+// general ranking) and OG (signed up at least a year ago)
+export async function awardMilestoneBadges(now = new Date()) {
+  const oneYearAgo = new Date(now);
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+
+  const golden = await User.find({ points: { $gte: PRONO_DE_ORO_POINTS }, "badges.id": { $ne: "el-prono-de-oro" } }, "_id");
+  const veterans = await User.find({ createdAt: { $lte: oneYearAgo }, "badges.id": { $ne: "og" } }, "_id");
+
+  await awardBadgeOnce(
+    golden.map((user) => user._id),
+    "el-prono-de-oro"
+  );
+  await awardBadgeOnce(
+    veterans.map((user) => user._id),
+    "og"
+  );
+}
+
+type ScoredPrediction = { user: string; event: string; sport: string; competition: string; points: number; bonusGain: number };
 type ResolvedSabotage = { actor?: unknown; target?: unknown; shieldTriggered?: boolean | null };
 
-// The badges of a scoring run (/admin/score): Bolide (perfect F1 podium), the 15-perfect badges per sport,
+// The badges of a scoring run (/admin/score): Bolide and La Grande Boucle (perfect podium), the 15-perfect badges,
 // Opti' (30 points thanks to bonuses), and the sabotages: Traître for the saboteur, Iron man for a target saved by its Bouclier
 export async function awardScoringBadges(scored: ScoredPrediction[], sabotages: ResolvedSabotage[]) {
   // One match predicted in several leagues counts once
@@ -140,21 +227,23 @@ export async function awardScoringBadges(scored: ScoredPrediction[], sabotages: 
     ).values(),
   ];
 
-  await awardBadge(
-    perfect.filter((row) => row.sport === "f1").map((row) => row.user),
-    "bolide"
-  );
+  for (const [sport, badge] of Object.entries(PERFECT_PODIUM_BADGES)) {
+    await awardBadge(
+      perfect.filter((row) => row.sport === sport).map((row) => row.user),
+      badge
+    );
+  }
 
-  for (const [sport, badge] of Object.entries(PERFECT_SPORT_BADGES)) {
-    const users = perfect.filter((row) => row.sport === sport).map((row) => row.user);
+  for (const [counter, badge] of Object.entries(PERFECT_SPORT_BADGES)) {
+    const users = perfect.filter((row) => perfectCounters(row.sport, row.competition).includes(counter)).map((row) => row.user);
 
     for (const user of new Set(users)) {
       const count = users.filter((id) => id === user).length;
-      await User.updateOne({ _id: user }, { $inc: { [`perfectCounts.${sport}`]: count } });
+      await User.updateOne({ _id: user }, { $inc: { [`perfectCounts.${counter}`]: count } });
     }
 
     const reached = await User.find(
-      { _id: { $in: [...new Set(users)] }, [`perfectCounts.${sport}`]: { $gte: PERFECT_FOR_SPORT_BADGE } },
+      { _id: { $in: [...new Set(users)] }, [`perfectCounts.${counter}`]: { $gte: PERFECT_FOR_SPORT_BADGE } },
       "_id"
     );
     await awardBadgeOnce(

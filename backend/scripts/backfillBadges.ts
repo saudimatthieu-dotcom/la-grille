@@ -11,12 +11,13 @@ import Tactic from "../models/tactics";
 import User from "../models/users";
 import type { Award, EarnedBadge } from "../modules/badgeHistory";
 import { cinephileAwards, leadersEveryWeek, mergeBadges, scoringAwards, tallyAwards } from "../modules/badgeHistory";
-import { seasonBadges, weekBadges } from "../modules/badges";
+import { PERFECT_SPORT_BADGES, seasonBadges, seasonWeekBadges, weekBadges } from "../modules/badges";
 import { buildDebrief } from "../modules/debrief";
 import { getWeekStart } from "../modules/getWeek";
 import { getWeekPoints, tacticsOf } from "../modules/leaguePoints";
 import { buildRanking } from "../modules/ranking";
 import { pointsInLeague } from "../modules/scoring";
+import { findSeasonWeeks } from "../modules/seasonWeeks";
 import { leagueEvents } from "../modules/selections";
 
 // Gives the badges of the past: everything that happened before the update (client's decision, 2026-12-12).
@@ -32,7 +33,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Each scored prediction: is it perfect, and what did its bonus add (Bolide, Footeux…, Opti')
 async function scoringHistory() {
-  const predictions = await Prediction.find({ points: { $ne: null } }).populate<{ event: EventDoc }>("event", "sport");
+  const predictions = await Prediction.find({ points: { $ne: null } }).populate<{ event: EventDoc }>("event", "sport competition");
   const tactics = await Tactic.find({ prediction: { $in: predictions.map((prediction) => prediction._id) } });
 
   const rows = predictions
@@ -46,6 +47,7 @@ async function scoringHistory() {
         user: String(prediction.user),
         event: String(prediction.event._id),
         sport,
+        competition: prediction.event.competition ?? "",
         points,
         bonusGain: pointsInLeague(points, sport, bonus, Boolean(sabotage)) - pointsInLeague(points, sport, {}, Boolean(sabotage)),
         at: prediction.scoredAt ?? new Date(),
@@ -88,7 +90,7 @@ async function leagueAwards() {
     }
     weeks.sort((a, b) => a.start.getTime() - b.start.getTime());
 
-    // The weekly recap's badges: Maillot vert, Connaisseur, À l'heure, Air-ball
+    // The weekly recap's badges: Connaisseur, Air-ball, Grand Chelem
     for (const week of weeks.filter((week) => week.scored)) {
       const events = (await leagueEvents(league, week.grid)).filter((event) => event.status !== "cancelled");
       if (events.length === 0) {
@@ -102,8 +104,6 @@ async function leagueAwards() {
       }));
       const at = new Date(week.start.getTime() + 7 * DAY_MS);
 
-      const best = Math.max(0, ...memberIds.map((id) => week.points[id] ?? 0));
-      const winners = best > 0 ? memberIds.filter((id) => (week.points[id] ?? 0) === best) : [];
       const { perfect } = buildDebrief({
         memberIds,
         seasonPoints: {},
@@ -111,20 +111,21 @@ async function leagueAwards() {
         events: events.map((event) => ({ id: String(event._id), sport: event.sport ?? "" })),
         predictions,
       });
-      const { onTime, airBall } = weekBadges({
+      const { airBall, grandSlam } = weekBadges({
         memberIds,
         eventIds: events.map((event) => String(event._id)),
+        tennisIds: events.filter((event) => event.sport === "tennis").map((event) => String(event._id)),
         predictions,
         seasonPoints: {},
       });
 
-      winners.forEach((user) => awards.push({ user, id: "maillot-vert", at }));
       perfect.forEach((row) => awards.push({ user: row.user, id: "connaisseur", at }));
-      onTime.forEach((user) => awards.push({ user, id: "a-l-heure", at }));
       airBall.forEach((user) => awards.push({ user, id: "air-ball", at }));
+      grandSlam.forEach((user) => awards.push({ user, id: "grand-chelem", at }));
     }
 
-    // The finished seasons: Champion (+ its grid type's badge), Finisher, On oublie ça ?, Maillot jaune
+    // The finished seasons: Champion (+ its grid type's badge), Finisher, On oublie ça ?, Maillot jaune,
+    // Maillot vert, À l'heure
     let from = 0;
     const seasons = [...league.pastSeasons].sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
 
@@ -164,6 +165,10 @@ async function leagueAwards() {
       });
       badges.finishers.forEach((user) => awards.push({ user, id: "finisher", at: end }));
       badges.lastPlaces.forEach((user) => awards.push({ user, id: "on-oublie-ca", at: end }));
+
+      const weekly = seasonWeekBadges(players, await findSeasonWeeks(league, new Date(startsAt), end));
+      weekly.greenJerseys.forEach((user) => awards.push({ user, id: "maillot-vert", at: end }));
+      weekly.onTime.forEach((user) => awards.push({ user, id: "a-l-heure", at: end }));
 
       from = end.getTime();
     }
@@ -223,23 +228,23 @@ async function main() {
     const badges = mergeBadges(existing, [...(byUser.get(userId)?.values() ?? [])]);
     const bonusPoints = Math.max(user.bonusPoints ?? 0, scoring.bonusPoints[userId] ?? 0);
     const counts = scoring.perfectCounts[userId] ?? {};
-    const perfectCounts = {
-      football: Math.max(user.perfectCounts?.football ?? 0, counts.football ?? 0),
-      rugby: Math.max(user.perfectCounts?.rugby ?? 0, counts.rugby ?? 0),
-      basket: Math.max(user.perfectCounts?.basket ?? 0, counts.basket ?? 0),
-    };
+    const perfectCounts = Object.fromEntries(
+      Object.keys(PERFECT_SPORT_BADGES).map((counter) => [
+        counter,
+        Math.max(user.get(`perfectCounts.${counter}`) ?? 0, counts[counter] ?? 0),
+      ])
+    );
 
     const changes = badges
       .map((badge) => ({ badge, before: existing.find((old) => old.id === badge.id)?.count ?? 0 }))
       .filter(({ badge, before }) => badge.count !== before)
       .map(({ badge, before }) => `${badge.id} ×${badge.count} (avant ×${before})`);
 
-    if (changes.length === 0) {
-      continue;
+    // The counters are written even without a new badge: the next perfect predictions add to them
+    if (changes.length > 0) {
+      changed += 1;
+      console.log(`${user.username} : ${changes.join(", ")}`);
     }
-
-    changed += 1;
-    console.log(`${user.username} : ${changes.join(", ")}`);
 
     if (confirmed) {
       await User.updateOne({ _id: user._id }, { $set: { badges, bonusPoints, perfectCounts } });

@@ -45,10 +45,10 @@ describe("scoringAwards", () => {
 
   it("gives Bolide for each perfect F1 podium, once per match even in several leagues", () => {
     const { awards } = scoringAwards([
-      { user: "a", event: "e1", sport: "f1", points: perfect("f1"), bonusGain: 0, at: day(1) },
-      { user: "a", event: "e1", sport: "f1", points: perfect("f1"), bonusGain: 0, at: day(1) },
-      { user: "a", event: "e2", sport: "f1", points: perfect("f1"), bonusGain: 0, at: day(8) },
-      { user: "b", event: "e2", sport: "f1", points: 1, bonusGain: 0, at: day(8) },
+      { user: "a", event: "e1", sport: "f1", competition: "", points: perfect("f1"), bonusGain: 0, at: day(1) },
+      { user: "a", event: "e1", sport: "f1", competition: "", points: perfect("f1"), bonusGain: 0, at: day(1) },
+      { user: "a", event: "e2", sport: "f1", competition: "", points: perfect("f1"), bonusGain: 0, at: day(8) },
+      { user: "b", event: "e2", sport: "f1", competition: "", points: 1, bonusGain: 0, at: day(8) },
     ]);
 
     expect(awards).toEqual([
@@ -62,6 +62,7 @@ describe("scoringAwards", () => {
       user: "a",
       event: `e${index}`,
       sport: "football",
+      competition: "Ligue 1",
       points: perfect("football"),
       bonusGain: 0,
       at: day(index + 1),
@@ -75,9 +76,9 @@ describe("scoringAwards", () => {
 
   it("gives Opti' once 30 points came from bonuses", () => {
     const { awards, bonusPoints } = scoringAwards([
-      { user: "a", event: "e1", sport: "football", points: 0, bonusGain: 20, at: day(1) },
-      { user: "a", event: "e2", sport: "football", points: 0, bonusGain: 15, at: day(2) },
-      { user: "a", event: "e3", sport: "football", points: 0, bonusGain: 5, at: day(3) },
+      { user: "a", event: "e1", sport: "football", competition: "", points: 0, bonusGain: 20, at: day(1) },
+      { user: "a", event: "e2", sport: "football", competition: "", points: 0, bonusGain: 15, at: day(2) },
+      { user: "a", event: "e3", sport: "football", competition: "", points: 0, bonusGain: 5, at: day(3) },
     ]);
 
     expect(awards).toEqual([{ user: "a", id: "opti", at: day(2) }]);

@@ -46,19 +46,20 @@ function saveDebrief(league: LeagueDoc, grid: GridRef, events: EventDoc[], weekP
   ).then(() => debrief);
 }
 
-// The week's badges in one private league (modules/badges.ts): Maillot vert (best score of the week),
-// Connaisseur (a point on every match), À l'heure (the whole grid filled), Air-ball (5 predictions at 0) —
+// The week's badges in one private league (modules/badges.ts): Connaisseur (a point on every match),
+// Air-ball (7 predictions at 0), Grand Chelem (every tennis match right) —
 // and whoever isn't first any more can't get this season's Maillot jaune
 async function awardWeekBadges(
   league: LeagueDoc,
   events: EventDoc[],
   predictions: PredictionDoc[],
-  weekWinners: string[],
   perfect: string[]
 ) {
-  const { onTime, airBall, notFirst } = weekBadges({
+  const played = events.filter((event) => event.status !== "cancelled");
+  const { airBall, grandSlam, notFirst } = weekBadges({
     memberIds: league.members.map((member) => String(member.user)),
-    eventIds: events.filter((event) => event.status !== "cancelled").map((event) => String(event._id)),
+    eventIds: played.map((event) => String(event._id)),
+    tennisIds: played.filter((event) => event.sport === "tennis").map((event) => String(event._id)),
     predictions: predictions.map((prediction) => ({
       user: String(prediction.user),
       event: String(prediction.event),
@@ -67,10 +68,9 @@ async function awardWeekBadges(
     seasonPoints: getSeasonPoints(league),
   });
 
-  await awardBadge(weekWinners, "maillot-vert");
   await awardBadge(perfect, "connaisseur");
-  await awardBadge(onTime, "a-l-heure");
   await awardBadge(airBall, "air-ball");
+  await awardBadge(grandSlam, "grand-chelem");
 
   if (league.seasonStatus === "running" && notFirst.length > 0) {
     await League.updateOne(
@@ -152,9 +152,8 @@ export function postWeeklyRecaps() {
                 const ranking = buildRanking(members, weekPoints);
 
                 // The week's badges — never blocking the recap either
-                const weekWinners = ranking.filter((row) => row.rank === 1 && row.points > 0).map((row) => row.userId);
                 const perfect = debrief ? debrief.perfect.map((row) => row.user) : [];
-                await awardWeekBadges(league, events, predictions, weekWinners, perfect).catch((error) =>
+                await awardWeekBadges(league, events, predictions, perfect).catch((error) =>
                   console.log("Badges failed:", error)
                 );
                 const recap = {

@@ -23,7 +23,7 @@ import { getImportStatus, IMPORT_DAYS, startImport } from "../modules/importEven
 import { NOTIFICATION_TEXTS, sendPush } from "../modules/sendPush";
 import type { NotificationKind } from "../modules/sendPush";
 import { notifyClosingSoon, notifyFirstPoints, notifyNewGrid, notifyResults, notifyWeekend } from "../modules/gamePush";
-import { awardScoringBadges } from "../modules/badges";
+import { awardMilestoneBadges, awardScoringBadges } from "../modules/badges";
 import { MATCH_LENGTH_MS } from "../modules/matchTimes";
 import { findStuckMatches } from "../modules/stuckMatches";
 import Selection from "../models/selections";
@@ -169,7 +169,7 @@ router.post("/score", (req, res) => {
       ]).then(([publicLeague, tactics]) => {
         const sabotages = tactics.filter((tactic) => tactic.kind === "sabotage");
         // What the badges need from this run: each scored prediction, its sport and what its bonus added
-        const scoredForBadges: { user: string; event: string; sport: string; points: number; bonusGain: number }[] = [];
+        const scoredForBadges: { user: string; event: string; sport: string; competition: string; points: number; bonusGain: number }[] = [];
 
         const updates = predictions.map((prediction) => {
           const event = events.find((item) => prediction.event && item._id.equals(prediction.event));
@@ -196,6 +196,7 @@ router.post("/score", (req, res) => {
             user: String(prediction.user),
             event: String(event._id),
             sport: event.sport ?? "",
+            competition: event.competition ?? "",
             points,
             bonusGain: leaguePoints - pointsInLeague(points, event.sport, {}, Boolean(sabotage)),
           });
@@ -239,7 +240,9 @@ router.post("/score", (req, res) => {
             });
 
             // The badges never block the scoring: a failure is only logged
-            const badges = awardScoringBadges(scoredForBadges, sabotages).catch((error) => console.log("Badges failed:", error));
+            const badges = awardScoringBadges(scoredForBadges, sabotages)
+              .then(() => awardMilestoneBadges())
+              .catch((error) => console.log("Badges failed:", error));
 
             Promise.all([Message.insertMany(messages), ...tacticSaves, badges])
               // Then: a finished week gets its recap in each league's chat (only once, see weeklyRecap.ts),

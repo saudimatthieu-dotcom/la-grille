@@ -1,5 +1,12 @@
 import type { BadgeId } from "./badges";
-import { CINEPHILE_ADS, OPTI_BONUS_POINTS, PERFECT_FOR_SPORT_BADGE, PERFECT_SPORT_BADGES } from "./badges";
+import {
+  CINEPHILE_ADS,
+  OPTI_BONUS_POINTS,
+  PERFECT_FOR_SPORT_BADGE,
+  PERFECT_PODIUM_BADGES,
+  PERFECT_SPORT_BADGES,
+  perfectCounters,
+} from "./badges";
 import { maxPoints } from "./scoring";
 
 // Badges worked out from the whole history (scripts/backfillBadges.ts) — the client wants the past to count
@@ -53,10 +60,10 @@ export function mergeBadges(existing: EarnedBadge[], computed: EarnedBadge[]) {
   return [...merged.values()];
 }
 
-export type ScoredRow = { user: string; event: string; sport: string; points: number; bonusGain: number; at: Date };
+export type ScoredRow = { user: string; event: string; sport: string; competition: string; points: number; bonusGain: number; at: Date };
 
-// What every scored prediction gave: Bolide (perfect F1 podium, each time), Footeux / Le boucher / L'américain
-// (15 perfect predictions in the sport), Opti' (30 points thanks to bonuses) — plus the totals kept on the user
+// What every scored prediction gave: Bolide / La Grande Boucle (perfect podium, each time), Footeux, Iceman, Marinette…
+// (15 perfect predictions), Opti' (30 points thanks to bonuses) — plus the totals kept on the user
 export function scoringAwards(rows: ScoredRow[]) {
   const sorted = [...rows].sort((a, b) => a.at.getTime() - b.at.getTime());
   const awards: Award[] = [];
@@ -81,18 +88,18 @@ export function scoringAwards(rows: ScoredRow[]) {
     }
     seen.add(key);
 
-    if (row.sport === "f1") {
-      awards.push({ user: row.user, id: "bolide", at: row.at });
+    const podiumBadge = PERFECT_PODIUM_BADGES[row.sport];
+    if (podiumBadge) {
+      awards.push({ user: row.user, id: podiumBadge, at: row.at });
     }
 
-    const badge = PERFECT_SPORT_BADGES[row.sport];
-    if (badge) {
+    perfectCounters(row.sport, row.competition).forEach((counter) => {
       const counts = (perfectCounts[row.user] ??= {});
-      counts[row.sport] = (counts[row.sport] ?? 0) + 1;
-      if (counts[row.sport] === PERFECT_FOR_SPORT_BADGE) {
-        awards.push({ user: row.user, id: badge, at: row.at });
+      counts[counter] = (counts[counter] ?? 0) + 1;
+      if (counts[counter] === PERFECT_FOR_SPORT_BADGE) {
+        awards.push({ user: row.user, id: PERFECT_SPORT_BADGES[counter], at: row.at });
       }
-    }
+    });
   });
 
   return { awards, perfectCounts, bonusPoints };

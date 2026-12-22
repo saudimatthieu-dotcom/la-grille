@@ -6,7 +6,8 @@ import User from "../models/users";
 import { getMonday, gridOpensAt } from "./getWeek";
 import { getSeasonPoints } from "./leaguePoints";
 import { buildRanking } from "./ranking";
-import { awardBadge, seasonBadges } from "./badges";
+import { findSeasonWeeks } from "./seasonWeeks";
+import { awardBadge, seasonBadges, seasonWeekBadges } from "./badges";
 import { formatDeletionDay, leagueDeletesAt } from "./deleteLeague";
 import { formatPoints } from "./formatPoints";
 
@@ -131,7 +132,14 @@ function finishIfScored(league: InstanceType<typeof League>, now: Date) {
         return false;
       }
 
-      return User.find({ _id: { $in: league.members.map((member) => member.user) } }).then((users) => {
+      return Promise.all([
+        User.find({ _id: { $in: league.members.map((member) => member.user) } }),
+        // The season's weeks, for its badges — a failure there never blocks the end of the season
+        findSeasonWeeks(league, league.seasonStartsAt as Date, end).catch((error) => {
+          console.log("Season weeks failed:", error);
+          return [];
+        }),
+      ]).then(([users, weeks]) => {
         const members = users.map((user) => ({ userId: String(user._id), username: user.username }));
         const ranking = buildRanking(members, getSeasonPoints(league));
 
@@ -145,6 +153,10 @@ function finishIfScored(league: InstanceType<typeof League>, now: Date) {
         // The season's badges, worked out before the points go back to 0
         const leaders = league.members.filter((member) => member.leaderEveryWeek !== false).map((member) => String(member.user));
         const badges = seasonBadges(ranking, league.gridType ?? "", leaders);
+        const weekly = seasonWeekBadges(
+          members.map((member) => member.userId),
+          weeks
+        );
 
         league.pastSeasons.push({
           number,
@@ -176,6 +188,8 @@ function finishIfScored(league: InstanceType<typeof League>, now: Date) {
               awardBadge(badges.finishers, "finisher"),
               awardBadge(badges.lastPlaces, "on-oublie-ca"),
               awardBadge(badges.yellowJerseys, "maillot-jaune"),
+              awardBadge(weekly.greenJerseys, "maillot-vert"),
+              awardBadge(weekly.onTime, "a-l-heure"),
             ]).catch((error) => console.log("Badges failed:", error))
           )
           .then(() => true);

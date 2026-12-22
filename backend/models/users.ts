@@ -39,12 +39,17 @@ const userSchema = new mongoose.Schema({
   // The profile's badges (modules/badges.ts): which, how many times, and when first won
   badges: [{ _id: false, id: String, count: { type: Number, default: 1 }, firstAt: Date }],
   // Totals behind the badges won by reaching a number: points won thanks to bonuses (Opti'),
-  // perfect predictions per sport (Footeux, Le boucher, L'américain)
+  // perfect predictions per sport (Footeux, Le boucher, Iceman…)
   bonusPoints: { type: Number, default: 0 },
   perfectCounts: {
     football: { type: Number, default: 0 },
     rugby: { type: Number, default: 0 },
     basket: { type: Number, default: 0 },
+    hockey: { type: Number, default: 0 },
+    handball: { type: Number, default: 0 },
+    americanfootball: { type: Number, default: 0 },
+    // Also counted in football
+    womensFootball: { type: Number, default: 0 },
   },
   createdAt: { type: Date, default: Date.now },
 });

@@ -8,7 +8,7 @@ type Props = {
   earned: EarnedBadge[];
 };
 
-// The 20 badges: the ones won in colour (×2 when won again), the others greyed out — a tap says how to win it
+// The 28 badges: the ones won in colour (×2 when won again), the others greyed out — a tap says how to win it
 export default function BadgeGrid({ earned }: Props) {
   const cells = BADGES.map((badge) => {
     const won = earned.find((item) => item.id === badge.id);
