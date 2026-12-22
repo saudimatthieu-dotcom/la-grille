@@ -19,7 +19,7 @@ export const BONUSES: { kind: BonusKind; label: string; description: string }[] 
   { kind: "assurance", label: "Assurance", description: "Le max même si tu es en partie juste" },
 ];
 
-// The backend starts its chat logs with an emoji ("⚡ Julien a utilisé un Doubleur…"):
+// The backend starts its chat logs with an emoji ("⚡ Julien emploie les grands moyens !"):
 // we show the icon instead, so the old messages already saved get it too
 const EMOJI_KINDS: [string, TacticKind][] = [
   ["⚡", "doubleur"],

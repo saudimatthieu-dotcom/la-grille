@@ -11,7 +11,7 @@ import { deleteLeagueData } from "./deleteLeague";
 // Deletes everything a user leaves behind in the other collections (RGPD: their data goes with their account).
 // Called by DELETE /users/me before the user itself is deleted. Leagues are handled separately (members, owner, podium)
 export async function deleteUserData(userId: mongoose.Types.ObjectId) {
-  // 1. My predictions' ids first: the chat's bonus announcements ("⚡ X a utilisé un Doubleur…") point to them,
+  // 1. My predictions' ids first: the chat's bonus announcements ("⚡ X emploie les grands moyens !") point to them,
   //    not to me — once the predictions are gone, we couldn't find those messages anymore
   const predictionIds = await Prediction.distinct("_id", { user: userId });
 

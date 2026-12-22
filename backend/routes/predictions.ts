@@ -147,7 +147,7 @@ router.post("/", (req, res) => {
 
                 const kind = bonus ?? null;
 
-                return saveBonus({ user, league, grid, event, predictionId: prediction._id, tactics, kind }).then(() => {
+                return saveBonus({ user, league, grid, predictionId: prediction._id, tactics, kind }).then(() => {
                   res.json({ result: true, prediction: { ...prediction.toObject(), bonus: kind } });
                 });
               })

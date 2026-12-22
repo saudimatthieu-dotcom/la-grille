@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 
-import Event from "../models/events";
 import Grid from "../models/grids";
 import League from "../models/leagues";
 import Message from "../models/messages";
@@ -60,7 +59,6 @@ type SaveBonusParams = {
   user: InstanceType<typeof User>;
   league: InstanceType<typeof League>;
   grid: InstanceType<typeof Grid>;
-  event: InstanceType<typeof Event>;
   predictionId: mongoose.Types.ObjectId;
   // My bonuses of the week in this league (findWeekBonuses), read before the prediction was saved
   tactics: TacticDoc[];
@@ -69,7 +67,7 @@ type SaveBonusParams = {
 };
 
 // Puts the chosen bonus on the prediction (in its league), in place of the one it had — checked by bonusError first
-export function saveBonus({ user, league, grid, event, predictionId, tactics, kind }: SaveBonusParams) {
+export function saveBonus({ user, league, grid, predictionId, tactics, kind }: SaveBonusParams) {
   const current = tactics.find((tactic) => tactic.prediction?.equals(predictionId));
 
   // Same bonus as before: nothing to do (and nothing to announce again)
