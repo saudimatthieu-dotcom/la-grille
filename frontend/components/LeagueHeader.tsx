@@ -147,14 +147,15 @@ export default function LeagueHeader({ leagueId, leagueName, active, onTabChange
               {stats ? ` • ${ordinal(stats.rank)}` : ""}
             </Text>
           )}
+          {/* Under the name, so the name and the members keep the whole width */}
+          {stats && stats.weekPoints > 0 && (
+            <View style={styles.weekBadge}>
+              <Text style={styles.weekText} numberOfLines={1}>
+                +{stats.weekPoints} cette semaine
+              </Text>
+            </View>
+          )}
         </View>
-        {stats && stats.weekPoints > 0 && (
-          <View style={styles.weekBadge}>
-            <Text style={styles.weekText} numberOfLines={1}>
-              +{stats.weekPoints} cette semaine
-            </Text>
-          </View>
-        )}
         {/* Private leagues only (code loaded): nobody leaves the public league */}
         {code && (
           <TouchableOpacity onPress={openMenu} hitSlop={10} accessibilityLabel="Options de la ligue">
@@ -217,6 +218,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   weekBadge: {
+    alignSelf: "flex-start",
+    marginTop: 4,
     borderColor: colors.accent,
     borderWidth: 1,
     borderRadius: 10,
