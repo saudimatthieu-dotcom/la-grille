@@ -244,8 +244,10 @@ router.post("/score", (req, res) => {
             Promise.all([Message.insertMany(messages), ...tacticSaves, badges])
               // Then: a finished week gets its recap in each league's chat (only once, see weeklyRecap.ts),
               // finished seasons close (seasons.ts) and last month's #1 of the public league wins (monthlyPrize.ts)
-              // — and the finished leagues nobody restarted within 7 days are deleted (deleteLeague.ts)
-              .then(() => Promise.all([postWeeklyRecaps(), finishSeasons(), awardMonthlyPrize(), deleteAbandonedLeagues()]))
+              // — and the finished leagues nobody restarted within 7 days are deleted (deleteLeague.ts).
+              // The recaps first, alone: closing a season puts its points back to 0, and the last week's recap needs them
+              .then(() => postWeeklyRecaps())
+              .then((recapGrids) => Promise.all([recapGrids, finishSeasons(), awardMonthlyPrize(), deleteAbandonedLeagues()] as const))
               .then(([recapGrids, seasonsClosed, monthlyWinners, leaguesDeleted]) =>
                 // The weeks closed just now: their players get the "results" notification (a push failure doesn't fail the scoring)
                 notifyResults(recapGrids)
