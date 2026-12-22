@@ -5,9 +5,9 @@ import Event from "../models/events";
 import Grid from "../models/grids";
 import Prediction from "../models/predictions";
 import User from "../models/users";
-import { getSeason, getWeek } from "../modules/getWeek";
+import { getSeason, getWeek, previousWeek } from "../modules/getWeek";
 import { buildRanking } from "../modules/ranking";
-import { findTactics, getSeasonPoints, getWeekPoints, tacticsOf } from "../modules/leaguePoints";
+import { findTactics, getWeekPoints, hasPlayedLastWeek, rankingPoints, tacticsOf } from "../modules/leaguePoints";
 import { isPlayed } from "../modules/gridTypes";
 import { findPicked } from "../modules/selections";
 import { findPlayerLeague } from "../modules/publicLeague";
@@ -49,7 +49,12 @@ router.get("/results/:gridId/:token", (req, res) => {
       // An old week (opened from the Semaine tab's arrows) or this one
       const season = grid.season ?? 0;
       const week = grid.week ?? 0;
-      const isThisWeek = season === getSeason(new Date()) && week === getWeek(new Date());
+      const now = new Date();
+      const isThisWeek = season === getSeason(now) && week === getWeek(now);
+      const lastWeek = previousWeek(now);
+      const isLastWeek = season === lastWeek.season && week === lastWeek.week;
+      // The week whose points moved the ranking last: this one in the public league, last week's in a private one
+      const showsRankMove = league.isPublic ? isThisWeek : isLastWeek && hasPlayedLastWeek(league, now);
 
       Prediction.find({ user: user._id, grid: grid._id, league: league._id }).then((predictions) => {
         Promise.all([
@@ -58,9 +63,11 @@ router.get("/results/:gridId/:token", (req, res) => {
             predictions.map((prediction) => prediction._id)
           ),
           getWeekPoints(league, season, week),
+          // This week's points: not in a private league's ranking yet
+          getWeekPoints(league),
           User.find({ _id: { $in: league.members.map((member) => member.user) } }),
           findPicked(league, season, week),
-        ]).then(([tactics, weekPoints, users, picked]) => {
+        ]).then(([tactics, weekPoints, currentWeekPoints, users, picked]) => {
           // Each finished match of this league's grid, with what I predicted there and what it gave me
           const results = grid.events
             .filter((event) => event.status === "finished" && isPlayed(event, picked))
@@ -81,8 +88,9 @@ router.get("/results/:gridId/:token", (req, res) => {
 
           const myId = String(user._id);
 
-          // An old week: no rank move — "before → after" that week would need every week played since
-          if (!isThisWeek) {
+          // Another week: no rank move — an older one would need every week played since, and a private league's
+          // current week isn't in the ranking before Monday
+          if (!showsRankMove) {
             res.json({
               result: true,
               leagueName: league.name,
@@ -98,9 +106,9 @@ router.get("/results/:gridId/:token", (req, res) => {
             return;
           }
 
-          // Rank before this week = the season total minus this week's points
+          // Rank before that week = the ranking's points minus that week's
           const members = users.map((member) => ({ userId: String(member._id), username: member.username }));
-          const seasonPoints = getSeasonPoints(league);
+          const seasonPoints = rankingPoints(league, currentWeekPoints);
           const pointsBefore: Record<string, number> = {};
           Object.keys(seasonPoints).forEach((userId) => {
             pointsBefore[userId] = seasonPoints[userId] - (weekPoints[userId] ?? 0);
@@ -111,7 +119,7 @@ router.get("/results/:gridId/:token", (req, res) => {
           const rankNow = rankingNow.find((row) => row.userId === myId)?.rank ?? 1;
           const rankBefore = rankingBefore.find((row) => row.userId === myId)?.rank ?? 1;
 
-          // The players who were ahead of me before this week and are now behind me
+          // The players who were ahead of me before that week and are now behind me
           const passed = rankingBefore
             .filter((row) => row.userId !== myId && row.rank < rankBefore)
             .filter((row) => (rankingNow.find((now) => now.userId === row.userId)?.rank ?? 0) > rankNow)

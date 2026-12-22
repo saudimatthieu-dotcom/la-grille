@@ -7,7 +7,7 @@ import User from "../models/users";
 import { getSeason, getWeek } from "../modules/getWeek";
 import { getMonthPoints, monthKey } from "../modules/monthlyPrize";
 import { buildRanking } from "../modules/ranking";
-import { getSeasonPoints, getWeekPoints } from "../modules/leaguePoints";
+import { getWeekPoints, rankingPoints } from "../modules/leaguePoints";
 
 // The ranking of a league (Classement tab) — mounted on /leagues (app.ts)
 const router = express.Router();
@@ -81,13 +81,13 @@ router.get("/:leagueId/ranking/:token", (req, res) => {
             ? getMonthPoints(league, monthKey(now)).then((data) => data.pointsByUser)
             : Promise.resolve(null),
         ]).then(([weekPoints, grid, previous, next, monthPoints]) => {
-          let points = scope === "week" ? weekPoints : getSeasonPoints(league);
+          let points = scope === "week" ? weekPoints : rankingPoints(league, weekPoints);
 
           if (monthPoints) {
             points = monthPoints;
           }
 
-          // weekPoints on every row: the "+3 this week" shown next to the season total
+          // weekPoints on every row: the "+3 this week" shown next to the season total (a private league adds them on Monday)
           const ranking = buildRanking(members, points).map((row) => ({
             ...row,
             weekPoints: weekPoints[row.userId] ?? 0,

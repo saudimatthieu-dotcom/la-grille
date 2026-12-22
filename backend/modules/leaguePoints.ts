@@ -5,7 +5,7 @@ import Grid from "../models/grids";
 import League from "../models/leagues";
 import Prediction from "../models/predictions";
 import Tactic from "../models/tactics";
-import { getSeason, getWeek } from "./getWeek";
+import { getMonday, getSeason, getWeek } from "./getWeek";
 import { BONUS_KINDS, pointsInLeague } from "./scoring";
 import type { Bonus, BonusKind } from "./scoring";
 
@@ -20,6 +20,28 @@ export function getSeasonPoints(league: LeagueDoc) {
     pointsByUser[String(member.user)] = member.points;
   });
   return pointsByUser;
+}
+
+// The points that count in the ranking. In a private league, this week's points only join it on Monday (client's
+// document, 2026-12-22): the lanterne rouge stays the same all week. The public league, without sabotage, stays live
+export function rankingPoints(league: LeagueDoc, weekPoints: Record<string, number>) {
+  const seasonPoints = getSeasonPoints(league);
+
+  if (league.isPublic) {
+    return seasonPoints;
+  }
+
+  const pointsByUser: Record<string, number> = {};
+  Object.keys(seasonPoints).forEach((userId) => {
+    // Never below 0: a player who left and came back restarts at 0, but this week's predictions are still there
+    pointsByUser[userId] = Math.max(0, seasonPoints[userId] - (weekPoints[userId] ?? 0));
+  });
+  return pointsByUser;
+}
+
+// Did last week count for the season being played? No in its first week: the ranking has just gone back to 0
+export function hasPlayedLastWeek(league: LeagueDoc, now = new Date()) {
+  return league.seasonStatus !== "finished" && Boolean(league.seasonStartsAt && league.seasonStartsAt < getMonday(now));
 }
 
 // The sabotages made in one league on some predictions

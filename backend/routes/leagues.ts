@@ -11,12 +11,12 @@ import User from "../models/users";
 import { checkBody } from "../modules/checkBody";
 import { findBannedWord } from "../modules/moderation";
 import { PRIVATE_CATEGORIES } from "../config/bannedWords";
-import { firstGridMonday, getSeason, getWeek, isGridOpen } from "../modules/getWeek";
+import { firstGridMonday, getSeason, getWeek, isGridOpen, previousWeek } from "../modules/getWeek";
 import { leagueEvents } from "../modules/selections";
 import { awardBadge } from "../modules/badges";
 import { FREE_LEAGUE_MAX_MEMBERS, isVip } from "../modules/vip";
 import { MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength, seasonState, warmUpText } from "../modules/seasons";
-import { getWeekPoints } from "../modules/leaguePoints";
+import { getWeekPoints, hasPlayedLastWeek, rankingPoints } from "../modules/leaguePoints";
 import { rankChange } from "../modules/ranking";
 import { deleteLeagueData, leaveLeagueData } from "../modules/deleteLeague";
 
@@ -142,6 +142,7 @@ router.get("/user/:token", (req, res) => {
 
     League.find({ "members.user": user._id }).then((leagues) => {
       const now = new Date();
+      const lastWeek = previousWeek(now);
       // Monday, or a league that hasn't started: no grid to show yet, so no "0 / 8" either
       const canSeeGrid = (league: (typeof leagues)[number]) => isGridOpen(now) && seasonState(league, now) !== "waiting";
 
@@ -160,22 +161,24 @@ router.get("/user/:token", (req, res) => {
             )
           ),
           Promise.all(leagues.map((league) => getWeekPoints(league))),
+          // Last week's points: what moved the ranking of a private league on Monday
+          Promise.all(leagues.map((league) => (league.isPublic ? null : getWeekPoints(league, lastWeek.season, lastWeek.week)))),
           // The matches each league plays this week: picked by hand, or the ones of its type
           Promise.all(
             leagues.map((league) => (grid && canSeeGrid(league) ? leagueEvents(league, grid) : Promise.resolve(null)))
           ),
-        ]).then(([filledByLeague, weekPointsByLeague, eventsByLeague]) => {
+        ]).then(([filledByLeague, weekPointsByLeague, lastWeekPointsByLeague, eventsByLeague]) => {
           // Adds my rank, my points and my progress to each league (home screen + Mes Ligues)
           const myLeagues = leagues.map((league, index) => {
-            const me = league.members.find((member) => member.user?.equals(user._id));
-            const myPoints = me?.points ?? 0;
-            const myRank = league.members.filter((member) => member.points > myPoints).length + 1;
-            // +1 = one place gained since last week (the Résultats tab's green / red arrow)
-            const pointsByUser: Record<string, number> = {};
-            league.members.forEach((member) => {
-              pointsByUser[String(member.user)] = member.points;
-            });
-            const myRankChange = rankChange(String(user._id), pointsByUser, weekPointsByLeague[index]);
+            // The same points as the Classement tab
+            const pointsByUser = rankingPoints(league, weekPointsByLeague[index]);
+            const myPoints = pointsByUser[String(user._id)] ?? 0;
+            const myRank = Object.values(pointsByUser).filter((points) => points > myPoints).length + 1;
+            // +1 = one place gained since last week (the Résultats tab's green / red arrow): thanks to this week's points
+            // in the public league, to last week's in a private one
+            const lastWeekPoints = hasPlayedLastWeek(league, now) ? lastWeekPointsByLeague[index] : null;
+            const newPoints = league.isPublic ? weekPointsByLeague[index] : (lastWeekPoints ?? {});
+            const myRankChange = rankChange(String(user._id), pointsByUser, newPoints);
 
             return {
               ...league.toObject(),

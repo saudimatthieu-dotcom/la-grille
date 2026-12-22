@@ -31,6 +31,13 @@ export function getMonday(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
 }
 
+// The week before the date's one: its season and its number
+export function previousWeek(date: Date) {
+  const monday = getMonday(date);
+  const lastMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7);
+  return { season: getSeason(lastMonday), week: getWeek(lastMonday) };
+}
+
 // The client's calendar (2026-12-11): Monday is results day, players only see the week's grid from Tuesday 00:00
 // (the admins can prepare it before). The matches themselves are picked from Wednesday to Sunday
 export function gridOpensAt(weekStart: Date) {

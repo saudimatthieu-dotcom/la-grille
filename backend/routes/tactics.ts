@@ -10,7 +10,7 @@ import Tactic from "../models/tactics";
 import User from "../models/users";
 import { checkBody } from "../modules/checkBody";
 import { getSeason, getWeek } from "../modules/getWeek";
-import { findSabotages } from "../modules/leaguePoints";
+import { findSabotages, getWeekPoints, rankingPoints } from "../modules/leaguePoints";
 import { buildRanking } from "../modules/ranking";
 import { bonusStock, findWeekBonuses } from "../modules/bonus";
 import { canEarnAdReward, countWeekAdRewards } from "../modules/adRewards";
@@ -112,34 +112,31 @@ function checkSaboteur(leagueId: string, userId: mongoose.Types.ObjectId, target
       return { error: "This player isn't in this league" };
     }
 
-    // The lanterne rouge is the last of the season ranking
-    const pointsByUser: Record<string, number> = {};
-    league.members.forEach((member) => {
-      pointsByUser[String(member.user)] = member.points;
-    });
+    // The lanterne rouge is the last of the season ranking, without this week's points: known on Monday, for the whole week
+    return getWeekPoints(league, season, week).then((weekPoints) => {
+      const members = league.members.map((member) => ({ userId: String(member.user), username: "" }));
+      const me = buildRanking(members, rankingPoints(league, weekPoints)).find((row) => row.userId === String(userId));
 
-    const members = league.members.map((member) => ({ userId: String(member.user), username: "" }));
-    const me = buildRanking(members, pointsByUser).find((row) => row.userId === String(userId));
-
-    if (!me?.isLastPlace) {
-      return { error: "Only the lanterne rouge can sabotage" };
-    }
-
-    return Tactic.findOne({ league: league._id, season, week, actor: userId, kind: "sabotage" }).then((tactic) => {
-      if (tactic) {
-        return { error: "Sabotage already used this week" };
+      if (!me?.isLastPlace) {
+        return { error: "Only the lanterne rouge can sabotage" };
       }
 
-      // populate<...> tells TypeScript that "events" now holds full events, not just ids
-      return Grid.findOne({ season, week })
-        .populate<{ events: InstanceType<typeof Event>[] }>("events")
-        .then((grid) => {
-          if (!grid) {
-            return { error: "No grid this week" };
-          }
+      return Tactic.findOne({ league: league._id, season, week, actor: userId, kind: "sabotage" }).then((tactic) => {
+        if (tactic) {
+          return { error: "Sabotage already used this week" };
+        }
 
-          return { league, grid, season, week };
-        });
+        // populate<...> tells TypeScript that "events" now holds full events, not just ids
+        return Grid.findOne({ season, week })
+          .populate<{ events: InstanceType<typeof Event>[] }>("events")
+          .then((grid) => {
+            if (!grid) {
+              return { error: "No grid this week" };
+            }
+
+            return { league, grid, season, week };
+          });
+      });
     });
   });
 }

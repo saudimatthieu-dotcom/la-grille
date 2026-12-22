@@ -1,4 +1,4 @@
-import { firstGridMonday, getSeason, getWeek, getWeekStart, gridOpensAt, isGridOpen } from "./getWeek";
+import { firstGridMonday, getSeason, getWeek, getWeekStart, gridOpensAt, isGridOpen, previousWeek } from "./getWeek";
 
 describe("getWeek and getSeason", () => {
   it("gives the week and the season of an ordinary day", () => {
@@ -69,5 +69,13 @@ describe("firstGridMonday", () => {
   it("crosses the end of the year", () => {
     // Wednesday 30 December 2026 → Monday 4 January 2027
     expect(firstGridMonday(new Date(2026, 11, 30))).toEqual(new Date(2027, 0, 4));
+  });
+});
+
+describe("previousWeek", () => {
+  it("gives the week before, also across the new year", () => {
+    expect(previousWeek(new Date(2026, 11, 22))).toEqual({ season: 2026, week: 51 });
+    // Mon 4 Jan 2027 is week 1 of 2027: the week before is week 53 of 2026
+    expect(previousWeek(new Date(2027, 0, 4))).toEqual({ season: 2026, week: 53 });
   });
 });

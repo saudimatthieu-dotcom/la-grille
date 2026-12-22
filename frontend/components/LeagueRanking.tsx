@@ -147,6 +147,11 @@ export default function LeagueRanking({ leagueId, leagueName }: Props) {
         </Text>
       )}
 
+      {/* A private league's ranking only moves on Monday: the "+3" are still to come */}
+      {!isPublic && scope === "season" && ranking.some((row) => row.weekPoints > 0) && (
+        <Text style={styles.mondayHint}>Les points de cette semaine (+) seront ajoutés au classement lundi.</Text>
+      )}
+
       {/* The month's #1 wins a month of VIP: said above the month ranking */}
       {scope === "month" && (
         <Text style={styles.prizeHint}>
@@ -228,6 +233,11 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: 13,
     fontWeight: "700",
+    marginBottom: 14,
+  },
+  mondayHint: {
+    color: colors.muted,
+    fontSize: 13,
     marginBottom: 14,
   },
   button: {
