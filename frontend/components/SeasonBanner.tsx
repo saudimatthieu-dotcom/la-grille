@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 import { useSelector } from "react-redux";
 
 import type { RootState } from "../App";
@@ -95,14 +96,20 @@ export default function SeasonBanner({ leagueId, onRestart }: Props) {
   }
 
   const podium = season.lastPodium.map((row) => (
-    <Text key={row.user} style={styles.podiumRow}>
-      {MEDALS[row.rank - 1] ?? ""} {row.username} · {row.points} pts
-    </Text>
+    <View key={row.user} style={styles.podiumRow}>
+      <Text style={styles.podiumName} numberOfLines={1}>
+        {MEDALS[row.rank - 1] ?? ""} {row.username}
+      </Text>
+      <Text style={styles.podiumPoints}>{row.points} pts</Text>
+    </View>
   ));
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>🏁 Saison {season.number} terminée</Text>
+      <View style={styles.titleRow}>
+        <Ionicons name="trophy" size={22} color={colors.gold} />
+        <Text style={styles.title}>Saison {season.number} terminée</Text>
+      </View>
 
       {season.state === "ending" && (
         <Text style={styles.text}>Les derniers matchs sont en cours de calcul : le classement final arrive bientôt.</Text>
@@ -116,7 +123,7 @@ export default function SeasonBanner({ leagueId, onRestart }: Props) {
             <>
               {season.canChooseLength && (
                 <View style={styles.weeksRow}>
-                  <Text style={styles.text}>Durée de la prochaine saison (VIP)</Text>
+                  <Text style={[styles.text, styles.weeksLabel]}>Durée de la prochaine saison (VIP)</Text>
                   <TextInput
                     style={styles.weeksInput}
                     value={weeks}
@@ -179,10 +186,36 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 14,
   },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 4,
+  },
+  // The name on the left (shortened if too long), the points on the right
   podiumRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.bg,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  podiumName: {
+    flex: 1,
     color: colors.text,
     fontSize: 16,
     fontWeight: "800",
+  },
+  podiumPoints: {
+    color: colors.gold,
+    fontSize: 16,
+    fontWeight: "900",
+  },
+  // Wraps instead of pushing the number out of the card
+  weeksLabel: {
+    flex: 1,
   },
   weeksRow: {
     flexDirection: "row",
