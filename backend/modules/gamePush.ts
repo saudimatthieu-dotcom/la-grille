@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 import Event from "../models/events";
+import Grid from "../models/grids";
 import League from "../models/leagues";
 import Prediction from "../models/predictions";
 import User from "../models/users";
@@ -15,9 +16,11 @@ type EventDoc = InstanceType<typeof Event>;
 type LeagueDoc = InstanceType<typeof League>;
 type LockedEvent = { _id: unknown; lockAt?: Date | null };
 
-// The 3 game notifications (the client's rules, 2026-10-24):
+// The 5 game notifications (the client's rules, 2026-10-24 and 2026-12-22):
 //   newGrid     = Tuesday morning (the grid shows from Tuesday 00:00, client 2026-12-11), once the matches are picked
 //   closingSoon = 24 h before the week's first match locks, only to players with matches left to predict
+//   firstPoints = Friday or Saturday, to the players who already have a scored prediction this week
+//   weekend     = Sunday, to the players who predicted this week
 //   results     = once the whole week is scored (sent by /admin/score, see notifyResults)
 // Each one reaches a player at most once per week: User.pushSent remembers the last week it was sent
 
@@ -160,6 +163,50 @@ export async function notifyClosingSoon() {
   );
 
   return sendOncePerWeek(unique(perLeague.flat()), "closingSoon", weekKey(season, week));
+}
+
+// firstPoints and weekend only go out in the daytime: a match scored at midnight waits for the morning
+export const DAY_START_HOUR = 10;
+export const DAY_END_HOUR = 21;
+
+function isDaytime(now: Date) {
+  return now.getHours() >= DAY_START_HOUR && now.getHours() < DAY_END_HOUR;
+}
+
+// Friday (5) or Saturday (6), in the daytime
+export function isFirstPointsTime(now: Date) {
+  return [5, 6].includes(now.getDay()) && isDaytime(now);
+}
+
+// Sunday (0), in the daytime
+export function isWeekendTime(now: Date) {
+  return now.getDay() === 0 && isDaytime(now);
+}
+
+// firstPoints: to everyone who has at least one scored prediction on this week's grid (even with 0 point)
+export async function notifyFirstPoints() {
+  if (!isFirstPointsTime(new Date())) {
+    return 0;
+  }
+
+  const { season, week } = weekFromNow(0);
+  const grid = await Grid.findOne({ season, week });
+  const userIds = grid ? await Prediction.distinct("user", { grid: grid._id, points: { $ne: null } }) : [];
+
+  return sendOncePerWeek(userIds.map(String), "firstPoints", weekKey(season, week));
+}
+
+// weekend: to everyone who predicted at least one match on this week's grid
+export async function notifyWeekend() {
+  if (!isWeekendTime(new Date())) {
+    return 0;
+  }
+
+  const { season, week } = weekFromNow(0);
+  const grid = await Grid.findOne({ season, week });
+  const userIds = grid ? await Prediction.distinct("user", { grid: grid._id }) : [];
+
+  return sendOncePerWeek(userIds.map(String), "weekend", weekKey(season, week));
 }
 
 // A week closed more than this after its end isn't news any more (e.g. results caught up late): no "results" push

@@ -1,7 +1,7 @@
 import User from "../models/users";
 
-// The 3 game notifications, each switched on/off in Profil
-export type NotificationKind = "newGrid" | "closingSoon" | "results";
+// The 5 game notifications, each switched on/off in Profil
+export type NotificationKind = "newGrid" | "closingSoon" | "firstPoints" | "weekend" | "results";
 // + "message": a chat message — switched per league (League.members.chatNotifications), not in Profil
 export type PushKind = NotificationKind | "message";
 
@@ -11,6 +11,8 @@ export type PushText = { title: string; body: string };
 export const NOTIFICATION_TEXTS: Record<NotificationKind, PushText> = {
   newGrid: { title: "Nouvelle grille", body: "Elles sont fraîches mes nouvelles grilles !" },
   closingSoon: { title: "La grille va bientôt se fermer", body: "Verrouillage imminent ! C'est ton dernier mot ?" },
+  firstPoints: { title: "Premiers points", body: "Tes premiers points sont arrivés… ou pas." },
+  weekend: { title: "C'est dimanche", body: "Plein de matchs ce week-end = plein de points ?" },
   results: { title: "Les résultats sont arrivés", body: "Un bon lundi matin, ça commence avec tes résultats ! Fonce découvrir ça !" },
 };
 

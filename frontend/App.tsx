@@ -10,6 +10,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import { Ionicons } from "@expo/vector-icons";
 
+import { NOTIFICATIONS } from "./config/notifications";
 import WelcomeScreen from "./pages/WelcomeScreen";
 import SignUpScreen from "./pages/SignUpScreen";
 import SignInScreen from "./pages/SignInScreen";
@@ -205,8 +206,8 @@ function NotificationTapHandler({ isNavigationReady }: { isNavigationReady: bool
       return;
     }
 
-    // New grid, closing soon, results: the week's grid, in the Grille tab
-    if (data?.kind === "newGrid" || data?.kind === "closingSoon" || data?.kind === "results") {
+    // A game notification: the week's grid, in the Grille tab
+    if (NOTIFICATIONS.some((item) => item.kind === data?.kind)) {
       navigationRef.navigate("MainTabs", { screen: "Grille" });
     }
   }, [isNavigationReady, token, response]);

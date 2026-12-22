@@ -100,8 +100,8 @@ export type Me = {
 // A badge I won: which one, how many times ("Champion ×3"), since when
 export type EarnedBadge = { id: string; count: number; firstAt: string };
 
-// The 3 push notifications, each switchable in Profil
-export type NotificationKind = "newGrid" | "closingSoon" | "results";
+// The 5 push notifications, each switchable in Profil
+export type NotificationKind = "newGrid" | "closingSoon" | "firstPoints" | "weekend" | "results";
 export type NotificationSettings = Record<NotificationKind, boolean>;
 
 // One match of the picks screen (GET /picks)

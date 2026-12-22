@@ -16,7 +16,7 @@ import { isVip } from "../modules/vip";
 import { deleteUserData } from "../modules/deleteAccount";
 
 const PUSH_PLATFORMS = ["android", "ios", "web"];
-const NOTIFICATION_KINDS = ["newGrid", "closingSoon", "results"] as const;
+const NOTIFICATION_KINDS = ["newGrid", "closingSoon", "firstPoints", "weekend", "results"] as const;
 
 // My account once I'm logged in: profile, stats, push token, notifications, deletion — mounted on /users (app.ts)
 const router = express.Router();

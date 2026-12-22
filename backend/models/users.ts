@@ -24,12 +24,16 @@ const userSchema = new mongoose.Schema({
   notifications: {
     newGrid: { type: Boolean, default: true },
     closingSoon: { type: Boolean, default: true },
+    firstPoints: { type: Boolean, default: true },
+    weekend: { type: Boolean, default: true },
     results: { type: Boolean, default: true },
   },
   // The last week ("2026-45") each game notification was sent for: never twice the same week (modules/gamePush.ts)
   pushSent: {
     newGrid: { type: String, default: null },
     closingSoon: { type: String, default: null },
+    firstPoints: { type: String, default: null },
+    weekend: { type: String, default: null },
     results: { type: String, default: null },
   },
   // The profile's badges (modules/badges.ts): which, how many times, and when first won

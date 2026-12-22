@@ -1,4 +1,13 @@
-import { firstLock, isClosingSoonTime, isFreshWeek, isNewGridTime, missingPlayers, weekKey } from "./gamePush";
+import {
+  firstLock,
+  isClosingSoonTime,
+  isFirstPointsTime,
+  isFreshWeek,
+  isNewGridTime,
+  isWeekendTime,
+  missingPlayers,
+  weekKey,
+} from "./gamePush";
 
 describe("isFreshWeek", () => {
   // Week 44 of 2026 = Monday 26 October → Sunday 1 November
@@ -30,6 +39,28 @@ describe("isNewGridTime", () => {
 
   it("still sends later in the week (matches picked on Wednesday)", () => {
     expect(isNewGridTime(monday, new Date(2026, 10, 4, 15, 0))).toBe(true);
+  });
+});
+
+describe("isFirstPointsTime", () => {
+  it("is on Friday and Saturday, in the daytime", () => {
+    expect(isFirstPointsTime(new Date(2026, 10, 6, 10))).toBe(true);
+    expect(isFirstPointsTime(new Date(2026, 10, 7, 20, 59))).toBe(true);
+  });
+
+  it("waits for the morning, and is off the other days", () => {
+    expect(isFirstPointsTime(new Date(2026, 10, 7, 0, 25))).toBe(false);
+    expect(isFirstPointsTime(new Date(2026, 10, 6, 21))).toBe(false);
+    expect(isFirstPointsTime(new Date(2026, 10, 5, 12))).toBe(false);
+    expect(isFirstPointsTime(new Date(2026, 10, 8, 12))).toBe(false);
+  });
+});
+
+describe("isWeekendTime", () => {
+  it("is on Sunday only, in the daytime", () => {
+    expect(isWeekendTime(new Date(2026, 10, 8, 10))).toBe(true);
+    expect(isWeekendTime(new Date(2026, 10, 8, 9, 59))).toBe(false);
+    expect(isWeekendTime(new Date(2026, 10, 7, 12))).toBe(false);
   });
 });
 

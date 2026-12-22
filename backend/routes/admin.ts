@@ -22,7 +22,7 @@ import { fetchHandballResult } from "../providers/apisports";
 import { getImportStatus, IMPORT_DAYS, startImport } from "../modules/importEvents";
 import { NOTIFICATION_TEXTS, sendPush } from "../modules/sendPush";
 import type { NotificationKind } from "../modules/sendPush";
-import { notifyClosingSoon, notifyNewGrid, notifyResults } from "../modules/gamePush";
+import { notifyClosingSoon, notifyFirstPoints, notifyNewGrid, notifyResults, notifyWeekend } from "../modules/gamePush";
 import { awardScoringBadges } from "../modules/badges";
 import { MATCH_LENGTH_MS } from "../modules/matchTimes";
 import { findStuckMatches } from "../modules/stuckMatches";
@@ -269,7 +269,7 @@ router.post("/score", (req, res) => {
   });
 });
 
-// POST /admin/notify — the "new grid" and "closing soon" notifications (cron-job.org, every hour).
+// POST /admin/notify — every game notification except "results" (cron-job.org, every hour).
 // Safe to call as often as wanted: each one goes out once per week (modules/gamePush.ts)
 router.post("/notify", (req, res) => {
   if (!isAdmin(req.body.secret)) {
@@ -277,8 +277,10 @@ router.post("/notify", (req, res) => {
     return;
   }
 
-  Promise.all([notifyNewGrid(), notifyClosingSoon()])
-    .then(([newGrid, closingSoon]) => res.json({ result: true, newGrid, closingSoon }))
+  Promise.all([notifyNewGrid(), notifyClosingSoon(), notifyFirstPoints(), notifyWeekend()])
+    .then(([newGrid, closingSoon, firstPoints, weekend]) =>
+      res.json({ result: true, newGrid, closingSoon, firstPoints, weekend })
+    )
     .catch(() => res.json({ result: false, error: "Expo push service unavailable" }));
 });
 
