@@ -1,6 +1,9 @@
 // Same rule as the backend (modules/vip.ts): a league whose owner isn't VIP stops at this many players
 export const FREE_LEAGUE_MAX_MEMBERS = 6;
 
+// Same rule as the backend (modules/vip.ts): leagues a player creates without the pass — joining has no limit
+export const FREE_MAX_CREATED_LEAGUES = 2;
+
 // Same rule as the backend (modules/seasons.ts): a season lasts 6 weeks — a VIP creator chooses 4 to 30
 export const DEFAULT_SEASON_WEEKS = 6;
 export const MIN_SEASON_WEEKS = 4;
@@ -25,7 +28,7 @@ export const VIP_PERKS: {
   {
     icon: "people-outline",
     title: "Ligues illimitées",
-    description: `Autant de joueurs que tu veux dans tes ligues (${FREE_LEAGUE_MAX_MEMBERS} max sans VIP).`,
+    description: `Crée autant de ligues que tu veux, sans limite de joueurs (sans VIP : ${FREE_MAX_CREATED_LEAGUES} ligues de ${FREE_LEAGUE_MAX_MEMBERS} joueurs).`,
   },
   {
     icon: "calendar-outline",

@@ -14,7 +14,7 @@ import { PRIVATE_CATEGORIES } from "../config/bannedWords";
 import { firstGridMonday, getSeason, getWeek, isGridOpen, previousWeek } from "../modules/getWeek";
 import { leagueEvents } from "../modules/selections";
 import { awardBadge } from "../modules/badges";
-import { FREE_LEAGUE_MAX_MEMBERS, isVip } from "../modules/vip";
+import { canCreateLeague, FREE_LEAGUE_MAX_MEMBERS, FREE_MAX_CREATED_LEAGUES, isVip } from "../modules/vip";
 import { MAX_SEASON_WEEKS, MIN_SEASON_WEEKS, seasonLength, seasonState, warmUpText } from "../modules/seasons";
 import { getWeekPoints, hasPlayedLastWeek, rankingPoints } from "../modules/leaguePoints";
 import { rankChange } from "../modules/ranking";
@@ -62,26 +62,37 @@ router.post("/", (req, res) => {
       return;
     }
 
-    const newLeague = new League({
-      name: req.body.name,
-      code: uid2(6).toUpperCase(),
-      gridType: req.body.gridType,
-      owner: user._id,
-      members: [{ user: user._id }],
-      // The first season starts with the next grid: this week's if created on a Monday, otherwise next week's
-      seasonWeeks,
-      seasonStartsAt: firstGridMonday(new Date()),
-    });
+    League.countDocuments({ owner: user._id, isPublic: { $ne: true } }).then((created) => {
+      // In French: the screen shows it as it is
+      if (!canCreateLeague(user, created)) {
+        res.json({
+          result: false,
+          error: `Sans le Pass VIP, tu peux créer ${FREE_MAX_CREATED_LEAGUES} ligues maximum. Tu peux toujours en rejoindre d'autres.`,
+        });
+        return;
+      }
 
-    newLeague.save().then((newDoc) => {
-      // El professor: a créé une ligue
-      awardBadge([user._id], "el-professor").catch((error) => console.log("Badge failed:", error));
+      const newLeague = new League({
+        name: req.body.name,
+        code: uid2(6).toUpperCase(),
+        gridType: req.body.gridType,
+        owner: user._id,
+        members: [{ user: user._id }],
+        // The first season starts with the next grid: this week's if created on a Monday, otherwise next week's
+        seasonWeeks,
+        seasonStartsAt: firstGridMonday(new Date()),
+      });
 
-      // The chat opens on the warm-up message, until the first grid
-      const text = warmUpText(newDoc.seasonStartsAt as Date);
-      new Message({ league: newDoc._id, type: "system", text, meta: { kind: "warmup" } })
-        .save()
-        .then(() => res.json({ result: true, league: newDoc }));
+      newLeague.save().then((newDoc) => {
+        // El professor: a créé une ligue
+        awardBadge([user._id], "el-professor").catch((error) => console.log("Badge failed:", error));
+
+        // The chat opens on the warm-up message, until the first grid
+        const text = warmUpText(newDoc.seasonStartsAt as Date);
+        new Message({ league: newDoc._id, type: "system", text, meta: { kind: "warmup" } })
+          .save()
+          .then(() => res.json({ result: true, league: newDoc }));
+      });
     });
   });
 });

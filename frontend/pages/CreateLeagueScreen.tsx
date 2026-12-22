@@ -7,7 +7,13 @@ import { Ionicons } from "@expo/vector-icons";
 import type { RootState, RootStackParamList } from "../App";
 import { colors, tileShadow } from "../config/theme";
 import { GRID_TYPES } from "../config/gridTypes";
-import { DEFAULT_SEASON_WEEKS, FREE_LEAGUE_MAX_MEMBERS, MAX_SEASON_WEEKS, MIN_SEASON_WEEKS } from "../config/vip";
+import {
+  DEFAULT_SEASON_WEEKS,
+  FREE_LEAGUE_MAX_MEMBERS,
+  FREE_MAX_CREATED_LEAGUES,
+  MAX_SEASON_WEEKS,
+  MIN_SEASON_WEEKS,
+} from "../config/vip";
 import { useMe } from "../data/useMe";
 import { createLeague, joinLeague } from "../data/leagues";
 
@@ -151,8 +157,8 @@ export default function CreateLeagueScreen({ navigation }: Props) {
 
       <Text style={styles.hint}>
         {isVip
-          ? "👑 VIP : ta ligue n'a pas de limite de joueurs."
-          : `Jusqu'à ${FREE_LEAGUE_MAX_MEMBERS} joueurs par ligue (illimité avec le Pass VIP).`}
+          ? "👑 VIP : autant de ligues et de joueurs que tu veux."
+          : `Tu peux créer ${FREE_MAX_CREATED_LEAGUES} ligues de ${FREE_LEAGUE_MAX_MEMBERS} joueurs (illimité avec le Pass VIP).`}
       </Text>
 
       {error !== "" && <Text style={styles.error}>{error}</Text>}
