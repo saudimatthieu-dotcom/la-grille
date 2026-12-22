@@ -104,12 +104,18 @@ export async function awardBadge(userIds: UserId[], id: BadgeId) {
     return;
   }
 
-  // Those who have it: +1 — then the others get it (their filter no longer matches the first ones)
-  await User.updateMany({ _id: { $in: ids }, "badges.id": id }, { $inc: { "badges.$.count": 1 } });
-  await User.updateMany(
-    { _id: { $in: ids }, "badges.id": { $ne: id } },
-    { $push: { badges: { id, count: 1, firstAt: new Date() } } }
-  );
+  // One player at a time: added if they don't have it, otherwise +1. In this order, two leagues closing
+  // at the same moment both count
+  for (const userId of ids) {
+    const added = await User.updateOne(
+      { _id: userId, "badges.id": { $ne: id } },
+      { $push: { badges: { id, count: 1, firstAt: new Date() } } }
+    );
+
+    if (added.modifiedCount === 0) {
+      await User.updateOne({ _id: userId, "badges.id": id }, { $inc: { "badges.$.count": 1 } });
+    }
+  }
 }
 
 // Gives a badge only to those who don't have it yet (the badges won by reaching a total)
