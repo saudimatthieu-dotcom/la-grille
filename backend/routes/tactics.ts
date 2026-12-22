@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import Event from "../models/events";
 import Grid from "../models/grids";
 import League from "../models/leagues";
+import Message from "../models/messages";
 import Prediction from "../models/predictions";
 import Tactic from "../models/tactics";
 import User from "../models/users";
@@ -261,10 +262,21 @@ router.post("/sabotage", (req, res) => {
             prediction: prediction._id,
           });
 
-          // Nothing is announced now: the chat finds out when the match is scored
-          tactic.save().then(() => {
-            res.json({ result: true });
+          // The chat learns there is a sabotage, not who or on which match: that comes when the match is scored.
+          // No prediction id in meta: the target could find the sabotaged match with it
+          const announcement = new Message({
+            league: context.league._id,
+            type: "system",
+            text: "💣 KABOOM ! Un sabotage a été posé.",
+            meta: { kind: "sabotage" },
           });
+
+          tactic
+            .save()
+            .then(() => announcement.save())
+            .then(() => {
+              res.json({ result: true });
+            });
         });
       });
     });

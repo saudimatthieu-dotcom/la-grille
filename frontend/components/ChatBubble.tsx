@@ -123,9 +123,21 @@ export default function ChatBubble({ message, isMe, onOpenGrid, onReact }: Props
       );
     }
 
+    // A bonus or a sabotage: a highlighted bubble with its icon
+    if (kind) {
+      return (
+        <View style={styles.tacticBubble}>
+          <TacticIcon kind={kind} size={44} />
+          <View style={styles.eventBody}>
+            {cardTime}
+            <Text style={styles.tacticText}>{systemText}</Text>
+          </View>
+        </View>
+      );
+    }
+
     return (
       <View style={styles.systemRow}>
-        {kind && <TacticIcon kind={kind} size={32} />}
         <Text style={styles.system}>{systemText}</Text>
       </View>
     );
@@ -323,6 +335,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     textAlign: "center",
+  },
+  tacticBubble: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 10,
+    maxWidth: "88%",
+    backgroundColor: colors.card,
+    ...tileShadow,
+    borderColor: colors.gold,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginVertical: 6,
+  },
+  tacticText: {
+    flexShrink: 1,
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "800",
   },
   bubble: {
     maxWidth: "78%",

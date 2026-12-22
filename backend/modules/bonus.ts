@@ -96,17 +96,20 @@ export function saveBonus({ user, league, grid, predictionId, tactics, kind }: S
   );
 }
 
-// Coin Chambrage: a doubleur or a bouclier is announced in the league's chat (the assurance stays secret)
+// Coin Chambrage: every bonus is announced in the league's chat (the client's sentences).
+// The app replaces the first emoji with the bonus icon (frontend config/bonuses.ts): players never see it
+const BONUS_ANNOUNCEMENTS: Record<BonusKind, (name: string) => string> = {
+  doubleur: (name) => `⚡ ${name} emploie les grands moyens !`,
+  assurance: (name) => `☂️ ${name} préfère assurer ses arrières.`,
+  bouclier: (name) => `🛡️ Beh alors ${name}, on a les miquettes ?`,
+};
+
 function announceBonus(
   user: InstanceType<typeof User>,
   league: InstanceType<typeof League>,
   predictionId: mongoose.Types.ObjectId,
   kind: BonusKind
 ) {
-  if (kind === "assurance") {
-    return;
-  }
-
   // Announced once per prediction in this league: taking it off and putting it back doesn't spam the chat
   Message.findOne({ league: league._id, type: "system", "meta.kind": kind, "meta.prediction": predictionId }).then(
     (announced) => {
@@ -114,11 +117,8 @@ function announceBonus(
         return;
       }
 
-      // Neither message says which match: the saboteur has to guess
-      const text =
-        kind === "doubleur"
-          ? `⚡ ${user.username} emploie les grands moyens !`
-          : `🛡️ ${user.username} vient de placer un Bouclier.`;
+      // No message says which match: the saboteur has to guess
+      const text = BONUS_ANNOUNCEMENTS[kind](user.username ?? "");
 
       const newMessage = new Message({
         league: league._id,
